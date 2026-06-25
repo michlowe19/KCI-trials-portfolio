@@ -1,0 +1,3436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KCI Clinical Trials Portfolio Intelligence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0b0f1a;
+    --surface: #131929;
+    --surface2: #1a2338;
+    --border: #1e2d4a;
+    --border2: #243457;
+    --accent: #0ea5e9;
+    --accent2: #38bdf8;
+    --accent-glow: rgba(14,165,233,0.15);
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --header-bg: rgba(11,15,26,0.95);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Source Sans 3', sans-serif;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface2: #eef1f7;
+    --border: #dce1ec;
+    --border2: #c8d0e0;
+    --accent: #0284c7;
+    --accent2: #0369a1;
+    --accent-glow: rgba(2,132,199,0.1);
+    --green: #059669;
+    --yellow: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --text: #0f172a;
+    --text2: #334155;
+    --text3: #64748b;
+    --header-bg: rgba(244,246,250,0.95);
+  }
+
+  *, *::before, *::after {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
+  }
+
+  /* Override - elements that toggle display must not have display in their transition */
+  .app-view, .app-view * { transition: none !important; }
+  .app-view.active, .app-view.active * {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease !important;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── TOP-LEVEL TABS ── */
+  .app-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 32px;
+  }
+  .app-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text3);
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 20px 10px;
+    transition: all 0.15s;
+  }
+  .app-tab:hover { color: var(--text2); }
+  .app-tab.active { border-bottom-color: var(--accent); color: var(--accent); }
+  .app-view { display: none; }
+  .app-view.active { display: block; }
+  /* Ensure gap view fills viewport height properly */
+  #view-gap.active { min-height: calc(100vh - 120px); }
+
+  /* ── GAP ANALYSIS ── */
+  .gap-toolbar {
+    padding: 14px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .gap-toolbar-title { font-size: 11px; font-family: var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+  .gap-run-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    color: #0b0f1a;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 7px 16px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .gap-run-btn:hover { background: var(--accent2); }
+  .gap-run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .gap-legend { display: flex; gap: 14px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .gap-legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; font-family: var(--mono); color: var(--text3); }
+  .gap-legend-swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+  .gap-body { padding: 24px 32px; overflow-y: auto; height: calc(100vh - var(--chrome-height, 160px) - 120px); }
+  .gap-table-wrap { overflow-x: auto; }
+  .gap-table { border-collapse: collapse; min-width: 100%; font-size: 11px; }
+  .gap-table th {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .gap-table th.row-header { text-align: left; min-width: 150px; position: sticky; left: 0; background: var(--bg); z-index: 2; border-right: 1px solid var(--border); }
+  .gap-table td.row-label { font-size: 11px; font-weight: 500; color: var(--text); padding: 4px 10px; white-space: nowrap; position: sticky; left: 0; background: var(--bg); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .gap-table td.section-header { font-size: 10px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; padding: 10px 10px 4px; background: var(--bg); position: sticky; left: 0; border-bottom: 1px solid var(--border); }
+  .gap-cell { padding: 3px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; cursor: pointer; transition: opacity 0.12s; }
+  .gap-cell:hover { opacity: 0.75; }
+  .gap-cell-inner { border-radius: 5px; padding: 5px 3px; font-family: var(--mono); font-size: 10px; font-weight: 600; min-width: 44px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 1px; }
+  .gap-cell-count { font-size: 13px; font-weight: 600; line-height: 1; }
+  .gap-cell-label { font-size: 8px; font-weight: 400; opacity: 0.75; letter-spacing: 0.03em; }
+  .gap-none   { background: rgba(239,68,68,0.12);  color: var(--red);    border: 1px solid rgba(239,68,68,0.25); }
+  .gap-low    { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.25); }
+  .gap-ok     { background: rgba(16,185,129,0.12); color: var(--green);  border: 1px solid rgba(16,185,129,0.25); }
+  .gap-strong { background: rgba(16,185,129,0.25); color: var(--green);  border: 1px solid rgba(16,185,129,0.4); }
+  .gap-na     { background: transparent; color: var(--text3); border: 1px solid var(--border); opacity: 0.3; }
+  .gap-detail { margin-top: 24px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: 20px; display: none; }
+  .gap-detail.open { display: block; }
+  .gap-detail-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .gap-detail-subtitle { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 16px; }
+  .gap-trial-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .gap-trial-row:last-child { border-bottom: none; }
+  .gap-trial-nct { font-family: var(--mono); font-size: 10px; color: var(--accent); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+  .gap-trial-title { font-size: 12px; color: var(--text); line-height: 1.4; flex: 1; }
+  .gap-trial-meta { font-size: 10px; color: var(--text3); font-family: var(--mono); white-space: nowrap; flex-shrink: 0; }
+  .gap-ai-box { background: linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06)); border: 1px solid rgba(14,165,233,0.2); border-radius: 8px; padding: 14px 16px; margin-top: 16px; font-size: 12px; color: var(--text2); line-height: 1.65; }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--header-bg);
+    backdrop-filter: blur(8px);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .app-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .app-subtitle {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .status-text {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  /* ── SEARCH BAR ── */
+  .search-zone {
+    padding: 24px 32px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .search-header {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .search-controls {
+    display: grid;
+    grid-template-columns: 1fr 200px 200px 200px auto;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  select option { background: var(--surface2); color: var(--text); }
+
+  .run-btn {
+    align-self: flex-end;
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    color: #0b0f1a;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 20px;
+    white-space: nowrap;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .search-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 180px 160px auto;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  /* Saved searches */
+  .saved-searches {
+    display: flex;
+    gap: 8px;
+    padding-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .saved-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 4px;
+  }
+
+  .saved-tag {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 4px 10px;
+    transition: all 0.12s;
+  }
+
+  .saved-tag:hover, .saved-tag.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 2fr repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-cell {
+    background: var(--surface);
+    padding: 16px 24px;
+  }
+
+  .stat-cell.stat-hero {
+    background: var(--bg);
+    padding: 18px 28px;
+    border-right: 2px solid var(--accent);
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-hero .stat-value { font-size: 36px; color: var(--accent); }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.yellow { color: var(--yellow); }
+  .stat-value.purple { color: var(--purple); }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-top: 4px;
+  }
+
+  .stat-hero .stat-label { font-size: 11px; color: var(--text2); margin-top: 6px; }
+
+  /* ── COLLAPSIBLE SEARCH ── */
+  .search-zone {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    transition: all 0.2s ease;
+  }
+
+  .search-zone.collapsed .search-body { display: none; }
+
+  .search-topbar {
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .search-body {
+    padding: 16px 32px 0;
+  }
+
+  .search-pill {
+    background: var(--accent-glow);
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+
+  .search-toggle-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 8px;
+    margin-left: auto;
+    transition: color 0.12s;
+    letter-spacing: 0.04em;
+  }
+  .search-toggle-btn:hover { color: var(--text); }
+
+  .search-header {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* ── TRIAL CARD — redesigned ── */
+  .trial-card {
+    padding: 14px 20px 14px 18px;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    position: relative;
+  }
+
+  .trial-card:hover { background: var(--surface2); }
+  .trial-card.selected { background: var(--surface2); border-left-color: var(--accent); }
+
+  /* Sponsor-type left-border colors */
+  .trial-card.sponsor-industry  { border-left-color: var(--accent); }
+  .trial-card.sponsor-nih       { border-left-color: var(--purple); }
+  .trial-card.sponsor-gov       { border-left-color: var(--yellow); }
+  .trial-card.sponsor-other     { border-left-color: var(--border2); }
+  .trial-card.selected.sponsor-industry { border-left-color: var(--accent); }
+  .trial-card.selected.sponsor-nih      { border-left-color: var(--purple); }
+
+  .card-row1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .card-row1-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+  .nct-id {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 7px;
+  }
+
+  .card-row2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .card-meta span { display: flex; align-items: center; gap: 3px; }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 3px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+
+  /* Fit ring */
+  .fit-ring {
+    flex-shrink: 0;
+    position: relative;
+    width: 36px;
+    height: 36px;
+  }
+  .fit-ring svg { transform: rotate(-90deg); }
+  .fit-ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  .intervention-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .intervention-tag {
+    background: rgba(139,92,246,0.08);
+    border: 1px solid rgba(139,92,246,0.2);
+    border-radius: 3px;
+    color: #a78bfa;
+    font-size: 9px;
+    font-family: var(--mono);
+    padding: 1px 6px;
+  }
+
+  /* Hover preview tooltip */
+  .hover-preview {
+    display: none;
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 0;
+    width: 280px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 14px;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    pointer-events: none;
+  }
+
+  .trial-card:hover .hover-preview { display: block; }
+
+  @media (max-width: 1200px) {
+    .hover-preview { display: none !important; }
+  }
+
+  /* Skeleton loader */
+  .skeleton-card {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+  }
+
+  .skeleton-line {
+    height: 10px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--border) 25%, var(--border2) 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    margin-bottom: 8px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ── DETAIL PANEL — tabbed ── */
+  .detail-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 5;
+    padding-top: 4px;
+  }
+
+  .detail-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text3);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 8px 16px;
+    text-transform: uppercase;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .detail-tab.active {
+    border-bottom-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .detail-tab:hover:not(.active) { color: var(--text2); }
+
+  .detail-tab-pane { display: none; }
+  .detail-tab-pane.active { display: block; }
+
+  /* ── READINESS BAR (detail panel) ── */
+  .readiness-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .readiness-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    width: 70px;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .readiness-score {
+    font-size: 10px;
+    font-family: var(--mono);
+    width: 36px;
+    text-align: right;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    height: calc(100vh - var(--chrome-height, 160px));
+    transition: grid-template-columns 0.3s ease;
+    overflow: hidden;
+  }
+
+  .main-layout.kci-open {
+    grid-template-columns: 1fr 280px 340px;
+  }
+
+  .trials-panel {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    height: 100%;
+  }
+
+  /* ── KCI PORTFOLIO PANEL ── */
+  .kci-panel {
+    display: none;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--surface);
+    height: 100%;
+  }
+
+  .kci-panel.open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kci-panel-toolbar {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kci-panel-title {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .kci-close-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: color 0.12s;
+  }
+
+  .kci-close-btn:hover { color: var(--text); }
+
+  .kci-trial-card {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .kci-trial-card:hover { background: var(--surface2); }
+  .kci-trial-card.selected { background: var(--surface2); border-left: 3px solid var(--green); padding-left: 13px; }
+
+  .kci-nct {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+
+  .kci-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .kci-meta {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* KCI stat cell clickable */
+  .stat-cell-link {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .stat-cell-link:hover {
+    background: rgba(16,185,129,0.06);
+  }
+
+  .stat-value-link {
+    color: var(--green);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px dashed rgba(16,185,129,0.4);
+    transition: border-color 0.12s;
+  }
+
+  .stat-value-link:hover {
+    border-color: var(--green);
+  }
+
+  .kci-open-indicator {
+    font-size: 10px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .stat-cell-link:hover .kci-open-indicator {
+    opacity: 1;
+  }
+
+  .panel-toolbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 10;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .sort-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .sort-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 4px 10px;
+    transition: all 0.12s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .sort-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── OUTREACH STATUS ── */
+  .status-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 3px;
+    border: 1px solid;
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    cursor: pointer;
+    transition: opacity 0.12s;
+    white-space: nowrap;
+  }
+  .status-flag:hover { opacity: 0.75; }
+  .flag-pursuing  { border-color: var(--accent);  color: var(--accent);  background: rgba(14,165,233,0.1); }
+  .flag-contacted { border-color: var(--yellow);  color: var(--yellow);  background: rgba(245,158,11,0.1); }
+  .flag-declined  { border-color: var(--text3);   color: var(--text3);   background: rgba(100,116,139,0.1); }
+  .flag-none      { border-color: var(--border2); color: var(--text3);   background: none; }
+
+  .status-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 4px;
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 130px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .status-dropdown.open { display: flex; }
+  .status-option {
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 6px 10px;
+    transition: background 0.1s;
+  }
+  .status-option:hover { background: var(--border); }
+
+  /* ── TRIAL CARD ── */
+  .trial-card {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
+  }
+
+  .trial-card:hover { background: var(--surface2); }
+  .trial-card.selected { background: var(--surface2); border-left: 3px solid var(--accent); padding-left: 21px; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .nct-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.03em;
+  }
+
+  .phase-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .phase-1 { border-color: #6366f1; color: #6366f1; background: rgba(99,102,241,0.1); }
+  .phase-2 { border-color: var(--yellow); color: var(--yellow); background: rgba(245,158,11,0.1); }
+  .phase-3 { border-color: var(--green); color: var(--green); background: rgba(16,185,129,0.1); }
+  .phase-12 { border-color: #a78bfa; color: #a78bfa; background: rgba(167,139,250,0.1); }
+  .phase-23 { border-color: #34d399; color: #34d399; background: rgba(52,211,153,0.1); }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 10px;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .card-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 3px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+
+  .intervention-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .intervention-tag {
+    background: rgba(139,92,246,0.1);
+    border: 1px solid rgba(139,92,246,0.25);
+    border-radius: 3px;
+    color: #a78bfa;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+  }
+
+  /* Outreach readiness bar */
+  .readiness-bar {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .readiness-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    width: 70px;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .readiness-score {
+    font-size: 10px;
+    font-family: var(--mono);
+    width: 30px;
+    text-align: right;
+  }
+
+  /* ── DETAIL PANEL ── */
+  .detail-panel {
+    padding: 24px;
+    overflow-y: auto;
+    height: 100%;
+  }
+
+  .detail-empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text3);
+    text-align: center;
+    gap: 12px;
+  }
+
+  .detail-empty-icon {
+    font-size: 32px;
+    opacity: 0.3;
+  }
+
+  .detail-section {
+    margin-bottom: 20px;
+  }
+
+  .detail-section-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .detail-content {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  .detail-nct {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .detail-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .detail-kv {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .detail-kv-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+
+  .detail-kv-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .ai-insight-box {
+    background: linear-gradient(135deg, rgba(14,165,233,0.06), rgba(139,92,246,0.06));
+    border: 1px solid rgba(14,165,233,0.2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 16px;
+  }
+
+  .ai-insight-header {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ai-insight-text {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  .outreach-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 10px;
+    text-align: center;
+    transition: all 0.15s;
+    margin-top: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .outreach-btn:hover {
+    background: var(--accent-glow);
+  }
+
+  .sponsor-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .sponsor-link:hover { text-decoration: underline; }
+
+  /* ── LOADING ── */
+  .loading-state {
+    padding: 60px 24px;
+    text-align: center;
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--text3);
+  }
+
+  /* ── OUTREACH MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 28px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    line-height: 1;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .email-preview {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-family: var(--sans);
+    margin-bottom: 16px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .btn-secondary {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 8px 16px;
+    transition: all 0.12s;
+  }
+
+  .btn-secondary:hover { border-color: var(--text2); }
+
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    color: #0b0f1a;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 8px 16px;
+    transition: all 0.12s;
+  }
+
+  .btn-primary:hover { background: var(--accent2); }
+
+  /* AI loading in detail */
+  .ai-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text3);
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 8px 0;
+  }
+
+  .ai-spinner {
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  /* Responsive */
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .search-controls {
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px;
+    }
+    .search-controls .run-btn {
+      grid-column: 1 / -1;
+      width: 100%;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .main-layout,
+    .main-layout.kci-open { grid-template-columns: 1fr; }
+    .kci-panel { display: none !important; }
+    .detail-panel { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 0 16px; height: 52px; }
+    .app-title { font-size: 12px; }
+    .app-subtitle { display: none; }
+
+    .search-zone { padding: 16px 16px 0; }
+    .search-header { margin-bottom: 12px; }
+    .search-controls {
+      grid-template-columns: 1fr !important;
+      gap: 8px;
+    }
+    .search-controls .run-btn {
+      grid-column: 1;
+      width: 100%;
+    }
+
+    .saved-searches { gap: 6px; padding-bottom: 12px; }
+    .saved-tag { font-size: 10px; padding: 3px 8px; }
+
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .stat-cell { padding: 12px 16px; }
+    .stat-value, .stat-value-link { font-size: 20px; }
+    .stat-label { font-size: 9px; }
+
+    .panel-toolbar { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+    .sort-controls { gap: 4px; }
+    .sort-btn { font-size: 9px; padding: 3px 7px; }
+
+    .trial-card { padding: 14px 16px; }
+    .card-title { font-size: 12px; }
+    .card-meta { gap: 8px; font-size: 10px; }
+    .intervention-tags { gap: 4px; }
+    .intervention-tag { font-size: 9px; }
+
+    /* Mobile detail — slides up as a bottom sheet */
+    .detail-panel {
+      display: block;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 85vh;
+      background: var(--surface);
+      border-top: 2px solid var(--accent);
+      border-radius: 16px 16px 0 0;
+      z-index: 200;
+      overflow-y: auto;
+      padding: 0 20px 32px;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      box-shadow: 0 -8px 40px rgba(0,0,0,0.3);
+    }
+
+    .detail-panel.mobile-open {
+      transform: translateY(0);
+    }
+
+    /* Drag handle at top of sheet */
+    .detail-panel::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 4px;
+      background: var(--border2);
+      border-radius: 2px;
+      margin: 12px auto 16px;
+    }
+
+    .detail-empty { display: none; }
+
+    /* Close button for mobile sheet */
+    .mobile-sheet-close {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal { padding: 20px 16px; margin: 0 8px; max-height: 90vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo-mark">KCI</div>
+    <div>
+      <div class="app-title">Clinical Trials Portfolio Intelligence</div>
+      <div class="app-subtitle">ClinicalTrials.gov · Live API</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button onclick="showApiKeyBanner()" id="apiKeyBtn" title="Set Anthropic API key for AI features" style="background:none;border:1px solid var(--border2);border-radius:5px;color:var(--text3);cursor:pointer;font-family:var(--mono);font-size:10px;padding:4px 10px;transition:all 0.12s;letter-spacing:0.04em">◈ AI KEY</button>
+    <button onclick="toggleTheme()" id="themeBtn" title="Toggle light/dark mode" style="background:none;border:1px solid var(--border2);border-radius:5px;color:var(--text3);cursor:pointer;font-size:14px;padding:4px 8px;line-height:1;transition:all 0.12s" aria-label="Toggle theme">🌙</button>
+    <div class="pulse-dot"></div>
+    <span class="status-text" id="lastFetch">—</span>
+  </div>
+</header>
+
+<!-- API Key Banner -->
+<div id="apiKeyBanner" style="background:linear-gradient(90deg,rgba(14,165,233,0.12),rgba(139,92,246,0.12));border-bottom:1px solid rgba(14,165,233,0.25);padding:10px 32px;display:none;align-items:center;gap:12px;flex-wrap:wrap">
+  <span style="font-size:11px;font-family:var(--mono);color:var(--accent)">◈ AI FEATURES</span>
+  <span style="font-size:12px;color:var(--text2);flex:1;min-width:200px">Enter your Anthropic API key to enable AI analysis and outreach email drafting.</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <input id="apiKeyInput" type="password" placeholder="sk-ant-..." onkeydown="if(event.key==='Enter')submitApiKey()" style="background:var(--bg);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 12px;width:260px;outline:none">
+    <button onclick="submitApiKey()" style="background:var(--accent);border:none;border-radius:6px;color:#0b0f1a;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 14px;white-space:nowrap">Save Key</button>
+    <button onclick="document.getElementById('apiKeyBanner').style.display='none'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:0 4px">✕</button>
+  </div>
+  <div id="apiKeyError" style="display:none;width:100%;font-size:11px;color:var(--red);font-family:var(--mono)">⚠ Key must start with sk-ant- — get yours at console.anthropic.com</div>
+</div>
+
+<!-- APP TABS -->
+<div class="app-tabs">
+  <button class="app-tab active" onclick="switchAppTab('search')">🔍 Trial Search</button>
+  <button class="app-tab" onclick="switchAppTab('gap')">◉ Portfolio Gap Analysis</button>
+</div>
+
+<!-- SEARCH VIEW -->
+<div class="app-view active" id="view-search">
+
+<div class="search-zone" id="searchZone">
+  <div class="search-topbar" onclick="toggleSearch()">
+    <span style="font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:0.08em;text-transform:uppercase">▸ Search</span>
+    <span class="search-pill" id="searchPillCond">cancer</span>
+    <span class="search-pill" id="searchPillLine">1st Line</span>
+    <span id="searchPillBio" class="search-pill" style="display:none"></span>
+    <button class="search-toggle-btn" id="searchToggleBtn">▲ Collapse</button>
+  </div>
+  <div class="search-body">
+    <div class="search-controls">
+      <div class="field-group">
+        <div class="field-label">Condition / Disease</div>
+        <input type="text" id="conditionInput" value="cancer" placeholder="e.g. lung cancer, breast cancer, leukemia" oninput="updateSearchPills()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Mutation / Biomarker (optional)</div>
+        <input type="text" id="biomarkerInput" value="" placeholder="e.g. EGFR, KRAS, HER2, PD-L1, MSI-H" oninput="updateSearchPills()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Line of Therapy</div>
+        <select id="lineFilter" onchange="updateSearchPills()">
+          <option value="">Any Line</option>
+          <option value="first line" selected>1st Line</option>
+          <option value="second line">2nd Line</option>
+          <option value="third line">3rd Line</option>
+          <option value="fourth line OR refractory OR heavily pretreated">4th Line &amp; Beyond</option>
+          <option value="first line OR second line">1st or 2nd Line</option>
+          <option value="second line OR third line">2nd or 3rd Line</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Sponsor Type</div>
+        <select id="sponsorFilter">
+          <option value="">All Sponsors</option>
+          <option value="INDUSTRY">Industry</option>
+          <option value="NIH">NIH</option>
+          <option value="OTHER_GOV">Government</option>
+          <option value="OTHER">Academic / Other</option>
+        </select>
+      </div>
+      <button class="run-btn" id="searchBtn" onclick="runSearch()">▶ RUN</button>
+    </div>
+    <div class="saved-searches">
+      <span class="saved-label">Quick searches:</span>
+      <span class="saved-tag active" onclick="applySaved(this, 'cancer', '', '', 'INDUSTRY')">All Cancer · Industry</span>
+      <span class="saved-tag" onclick="applySaved(this, 'lung cancer', 'EGFR', '', '')">EGFR+ NSCLC · Any Line</span>
+      <span class="saved-tag" onclick="applySaved(this, 'lung cancer', 'EGFR OR KRAS OR ALK', 'first line', '')">NSCLC Biomarker 1L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'breast cancer', 'HER2 OR BRCA OR PIK3CA', 'first line OR second line', '')">Breast Cancer 1L/2L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'renal cell carcinoma', '', 'first line', '')">mRCC 1L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'renal cell carcinoma', '', '', '')">mRCC · Any Line</span>
+      <span class="saved-tag" onclick="applySaved(this, 'colorectal cancer', 'MSI-H OR KRAS OR BRAF', 'first line OR second line', '')">CRC Biomarker</span>
+      <span class="saved-tag" onclick="applySaved(this, 'hematologic malignancy', 'leukemia OR lymphoma OR myeloma', '', 'INDUSTRY')">Heme Malignancies</span>
+      <span class="saved-tag" onclick="applySaved(this, 'prostate cancer', 'BRCA OR AR OR enzalutamide OR abiraterone', 'first line OR second line', '')">Prostate 1L/2L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'bladder cancer', '', 'first line OR second line', 'INDUSTRY')">Bladder Cancer</span>
+      <span class="saved-tag" onclick="applySaved(this, 'pancreatic cancer', 'BRCA OR KRAS OR NTRK', 'first line', '')">Pancreatic 1L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'endometrial cancer', 'MSI-H OR HER2 OR PIK3CA', 'first line OR second line', '')">Endometrial</span>
+      <span class="saved-tag" onclick="applySaved(this, 'cancer', '', 'third line', '')">3rd Line Gaps</span>
+      <span class="saved-tag" onclick="applySaved(this, 'cancer', 'pembrolizumab OR nivolumab OR atezolizumab', 'first line', 'INDUSTRY')">IO Combos 1L</span>
+      <span class="saved-tag" onclick="applySaved(this, 'cancer', 'ADC OR antibody drug conjugate', 'first line OR second line', 'INDUSTRY')">ADC Trials</span>
+      <span class="saved-tag" onclick="applySaved(this, 'cancer', 'CAR-T OR cell therapy', '', '')">CAR-T / Cell Therapy</span>
+    </div>
+  </div>
+</div><!-- end searchZone -->
+
+<div class="stats-row" id="statsRow">
+  <div class="stat-cell stat-hero">
+    <div class="stat-value" id="statTotal">—</div>
+    <div class="stat-label">Eligible Opportunities</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-value green" id="statPhase3">—</div>
+    <div class="stat-label">Phase 3</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-value yellow" id="statPhase2">—</div>
+    <div class="stat-label">Phase 2</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-value purple" id="statIndustry">—</div>
+    <div class="stat-label">Industry Sponsored</div>
+  </div>
+  <div class="stat-cell">
+    <div class="stat-value" id="statNew">—</div>
+    <div class="stat-label">Started ≤ 12mo</div>
+  </div>
+  <div class="stat-cell stat-cell-link" onclick="toggleKCIPanel()" title="Click to view KCI's current trials">
+    <div>
+      <span class="stat-value-link" id="statExcluded">—<span class="kci-open-indicator">↗</span></span>
+    </div>
+    <div class="stat-label" style="color:var(--green)">KCI Already Open ↗</div>
+  </div>
+</div>
+
+<div class="main-layout" id="mainLayout">
+  <div class="trials-panel">
+    <div class="panel-toolbar">
+      <span class="panel-title" id="panelLabel">Recruiting Trials</span>
+      <div class="sort-controls">
+        <button class="sort-btn active" id="sortFit" onclick="setSort('fit')">Best Fit ↓</button>
+        <button class="sort-btn" id="sortPhase" onclick="setSort('phase')">Phase</button>
+        <button class="sort-btn" id="sortDate" onclick="setSort('date')">Newest</button>
+        <button class="sort-btn" id="sortSponsor" onclick="setSort('sponsor')">Sponsor</button>
+        <button class="sort-btn" id="sortFlagged" onclick="setSort('flagged')">⚑ Flagged <span id="flaggedCount" style="display:none;background:var(--accent);color:#0b0f1a;border-radius:8px;font-size:9px;padding:1px 5px;margin-left:2px"></span></button>
+        <button onclick="exportCSV()" style="background:none;border:1px solid var(--border2);border-radius:4px;color:var(--text3);cursor:pointer;font-size:10px;font-family:var(--mono);padding:4px 10px;transition:all 0.12s;letter-spacing:0.05em;text-transform:uppercase" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text3)'">↓ CSV</button>
+      </div>
+    </div>
+    <div id="trialsContainer">
+      <div class="empty-state">
+        <div style="font-size:28px;margin-bottom:12px">⬡</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text3)">Run a search to load trials</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KCI current portfolio panel -->
+  <div class="kci-panel" id="kciPanel">
+    <div class="kci-panel-toolbar">
+      <div>
+        <div class="kci-panel-title">● KCI Current Portfolio</div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px">Already open at KCI</div>
+      </div>
+      <button class="kci-close-btn" onclick="toggleKCIPanel()" title="Close">✕</button>
+    </div>
+    <div id="kciContainer">
+      <div class="empty-state" style="padding:40px 16px">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">Run a search first</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="detailPanel">
+    <div class="mobile-sheet-close" id="mobileSheetClose" style="display:none">
+      <span style="font-size:11px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.06em">Trial Detail</span>
+      <button onclick="closeMobileDetail()" style="background:none;border:1px solid var(--border2);border-radius:4px;color:var(--text2);cursor:pointer;font-size:11px;font-family:var(--mono);padding:4px 10px">✕ Close</button>
+    </div>
+    <div class="detail-empty" id="detailEmpty">
+      <div class="detail-empty-icon">◈</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">Select a trial to view<br>details and AI analysis</div>
+    </div>
+    <div id="detailContent" style="display:none"></div>
+  </div>
+</div><!-- end mainLayout -->
+</div><!-- end view-search -->
+
+<!-- GAP ANALYSIS VIEW -->
+<div class="app-view" id="view-gap">
+  <div class="gap-toolbar">
+    <span class="gap-toolbar-title">◉ Portfolio Gap Analysis</span>
+    <span style="font-size:12px;color:var(--text3)">Compares KCI's current open trials against common cancer indications × lines of therapy</span>
+    <button class="gap-run-btn" id="gapRunBtn" onclick="runGapAnalysis()">▶ ANALYZE KCI PORTFOLIO</button>
+    <div class="gap-legend">
+      <span class="gap-legend-item"><span class="gap-legend-swatch" style="background:rgba(239,68,68,0.3)"></span>Gap (0 trials)</span>
+      <span class="gap-legend-item"><span class="gap-legend-swatch" style="background:rgba(245,158,11,0.3)"></span>Thin (1–2)</span>
+      <span class="gap-legend-item"><span class="gap-legend-swatch" style="background:rgba(16,185,129,0.2)"></span>Covered (3–4)</span>
+      <span class="gap-legend-item"><span class="gap-legend-swatch" style="background:rgba(16,185,129,0.4)"></span>Strong (5+)</span>
+    </div>
+  </div>
+  <div class="gap-body">
+    <div id="gapContainer">
+      <div class="empty-state" style="padding:80px 24px">
+        <div style="font-size:28px;margin-bottom:12px">◉</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text3);margin-bottom:8px">Click Analyze to map KCI's portfolio</div>
+        <div style="font-size:11px;color:var(--text3)">Pulls KCI's current open trials from ClinicalTrials.gov and maps them<br>against 80+ indication × line combinations to surface gaps</div>
+      </div>
+    </div>
+  </div>
+</div><!-- end #view-gap -->
+
+<!-- OUTREACH MODAL -->
+<div class="modal-overlay" id="outreachModal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Draft Outreach Email</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalContent"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="copyEmail()">Copy Email</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State
+let allTrials = [];
+let kciTrials = [];
+let renderedTrials = [];
+let selectedTrial = null;
+let currentSort = 'fit';
+let aiCache = {};
+let kciPanelOpen = false;
+let outreachStatus = JSON.parse(localStorage.getItem('kci_outreach_status') || '{}');
+
+// ── Theme toggle
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  const next = isLight ? 'dark' : 'light';
+  applyTheme(next);
+  localStorage.setItem('kci_theme', next);
+}
+
+function applyTheme(theme) {
+  const html = document.documentElement;
+  const btn = document.getElementById('themeBtn');
+  if (theme === 'light') {
+    html.setAttribute('data-theme', 'light');
+    if (btn) btn.textContent = '☀️';
+  } else {
+    html.removeAttribute('data-theme');
+    if (btn) btn.textContent = '🌙';
+  }
+}
+
+// ── Outreach status management
+function setStatus(nct, idx, status) {
+  outreachStatus[nct] = status;
+  localStorage.setItem('kci_outreach_status', JSON.stringify(outreachStatus));
+  closeAllStatusMenus();
+  renderTrials(renderedTrials); // re-render to update flag
+  // Re-select if this card was selected
+  if (selectedTrial && getNctId(selectedTrial) === nct) {
+    const newIdx = renderedTrials.findIndex(t => getNctId(t) === nct);
+    if (newIdx >= 0) {
+      document.getElementById(`card-${newIdx}`)?.classList.add('selected');
+      updateDetailStatus(nct, status);
+    }
+  }
+}
+
+function updateDetailStatus(nct, status) {
+  const el = document.getElementById(`detailStatus-${nct}`);
+  if (!el) return;
+  const labels = { none: '⚑ Flag', pursuing: '⚑ Pursuing', contacted: '✉ Contacted', declined: '✕ Declined' };
+  const colors = { none: 'var(--text3)', pursuing: 'var(--accent)', contacted: 'var(--yellow)', declined: 'var(--text3)' };
+  el.textContent = labels[status] || '⚑ Flag';
+  el.style.color = colors[status] || 'var(--text3)';
+}
+
+function toggleStatusMenu(id) {
+  closeAllStatusMenus();
+  const menu = document.getElementById(id);
+  if (menu) menu.classList.toggle('open');
+}
+
+function closeAllStatusMenus() {
+  document.querySelectorAll('.status-dropdown.open').forEach(m => m.classList.remove('open'));
+}
+
+document.addEventListener('click', closeAllStatusMenus);
+
+// ── Export CSV
+function exportCSV() {
+  if (!renderedTrials.length) return;
+  const rows = [['NCT ID','Title','Phase','Sponsor','Sponsor Type','Start Date','Enrollment','Countries','Fit Score','Outreach Status','ClinicalTrials Link']];
+  renderedTrials.forEach(t => {
+    const nct = getNctId(t);
+    rows.push([
+      nct,
+      `"${getTitle(t).replace(/"/g,'""')}"`,
+      getPhases(t).map(p=>p.replace('PHASE','Phase ')).join('/') || 'N/A',
+      `"${getSponsor(t).replace(/"/g,'""')}"`,
+      getSponsorClass(t),
+      getDate(t,'startDateStruct'),
+      t.protocolSection?.designModule?.enrollmentInfo?.count || '',
+      getLocations(t).join('; '),
+      getReadiness(t),
+      outreachStatus[nct] || 'none',
+      `https://clinicaltrials.gov/study/${nct}`
+    ]);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kci-trials-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── Saved search presets
+function applySaved(el, cond, biomarker, line, sponsor) {
+  document.querySelectorAll('.saved-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('conditionInput').value = cond;
+  document.getElementById('biomarkerInput').value = biomarker || '';
+  const lineEl = document.getElementById('lineFilter');
+  const lineMatch = [...lineEl.options].find(o => o.value === line);
+  lineEl.value = lineMatch ? line : '';
+  document.getElementById('sponsorFilter').value = sponsor || '';
+  runSearch();
+}
+
+
+// ── Sort
+function setSort(s) {
+  currentSort = s;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sort' + s.charAt(0).toUpperCase() + s.slice(1)).classList.add('active');
+  renderTrials(sortTrials(allTrials));
+}
+
+function sortTrials(trials) {
+  const sorted = [...trials];
+  if (currentSort === 'fit') {
+    sorted.sort((a, b) => getReadiness(b) - getReadiness(a));
+  } else if (currentSort === 'flagged') {
+    const order = { pursuing: 0, contacted: 1, declined: 2, none: 3 };
+    sorted.sort((a, b) => (order[outreachStatus[getNctId(a)]] ?? 3) - (order[outreachStatus[getNctId(b)]] ?? 3));
+  } else if (currentSort === 'phase') {
+    const order = { 'PHASE3': 0, 'PHASE2': 1, 'PHASE1_PHASE2': 2, 'PHASE2_PHASE3': 3, 'PHASE1': 4 };
+    sorted.sort((a, b) => (order[getPhaseKey(a)] ?? 9) - (order[getPhaseKey(b)] ?? 9));
+  } else if (currentSort === 'date') {
+    sorted.sort((a, b) => {
+      const da = new Date(a.protocolSection?.statusModule?.startDateStruct?.date || 0);
+      const db = new Date(b.protocolSection?.statusModule?.startDateStruct?.date || 0);
+      return db - da;
+    });
+  } else if (currentSort === 'sponsor') {
+    sorted.sort((a, b) => {
+      const sa = a.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name || '';
+      const sb = b.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name || '';
+      return sa.localeCompare(sb);
+    });
+  }
+  return sorted;
+}
+
+// ── Main search
+async function runSearch() {
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ SEARCHING';
+
+  const condition = document.getElementById('conditionInput').value.trim();
+  const biomarker = document.getElementById('biomarkerInput').value.trim();
+  const line = document.getElementById('lineFilter').value;
+  const sponsor = document.getElementById('sponsorFilter').value;
+
+  const condHasOR = condition.toUpperCase().includes(' OR ');
+  const safeQueryCond = condHasOR ? 'cancer' : condition;
+
+  const termParts = [];
+  if (condHasOR) termParts.push(condition);
+  if (line) termParts.push(line);
+  if (biomarker) termParts.push(biomarker);
+  const queryTerm = termParts.join(' ');
+
+  showSkeletonLoader();
+  clearDetail();
+  updateSearchPills();
+
+  try {
+    const KCI_TERMS = ['karmanos', 'barbara ann karmanos'];
+    let allFetched = [];
+    let pageToken = null;
+    let totalCount = 0;
+    let pageNum = 0;
+
+    // Paginate through all results (API max 1000 per page, we use 200 per page for speed)
+    do {
+      const params = new URLSearchParams({
+        'query.cond': safeQueryCond,
+        'filter.overallStatus': 'RECRUITING',
+        'pageSize': 200,
+        'format': 'json',
+        'countTotal': 'true'
+      });
+      if (queryTerm) params.set('query.term', queryTerm);
+      if (pageToken) params.set('pageToken', pageToken);
+
+      const url = `https://clinicaltrials.gov/api/v2/studies?${params.toString()}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`API error ${res.status} — ${errText.slice(0, 120)}`);
+      }
+      const data = await res.json();
+
+      if (pageNum === 0) totalCount = data.totalCount || 0;
+      allFetched = allFetched.concat(data.studies || []);
+      pageToken = data.nextPageToken || null;
+      pageNum++;
+
+      // Show live progress after first page
+      document.getElementById('trialsContainer').innerHTML = `
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <div class="loading-text">Loading… ${allFetched.length.toLocaleString()} of ${totalCount.toLocaleString()} trials</div>
+        </div>`;
+
+    } while (pageToken);
+
+    // Client-side sponsor filter
+    if (sponsor) {
+      allFetched = allFetched.filter(t =>
+        t.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.class === sponsor
+      );
+    }
+
+    const kciExcluded = allFetched.filter(t => isKCISite(t, KCI_TERMS));
+    allTrials = allFetched.filter(t => !isKCISite(t, KCI_TERMS));
+    kciTrials = kciExcluded;
+
+    updateStats(allTrials, totalCount, kciExcluded.length);
+    renderTrials(sortTrials(allTrials));
+    renderKCIPanel();
+
+    const now = new Date().toLocaleTimeString();
+    document.getElementById('lastFetch').textContent = `Updated ${now}`;
+    const excMsg = kciExcluded.length ? ` · ${kciExcluded.length} excluded (KCI already open)` : '';
+    document.getElementById('panelLabel').textContent = `${allTrials.length.toLocaleString()} Recruiting Trials${excMsg}`;
+    updateChromeHeight();
+
+  } catch (err) {
+    document.getElementById('trialsContainer').innerHTML = `
+      <div class="empty-state">
+        <div style="color:var(--red);font-family:var(--mono);font-size:12px;margin-bottom:8px">⚠ ${err.message}</div>
+        <div style="font-size:11px;color:var(--text3)">Check connection and try again</div>
+      </div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '▶ RUN';
+}
+
+// ── KCI site check
+function isKCISite(trial, terms) {
+  const locations = trial.protocolSection?.contactsLocationsModule?.locations || [];
+  const allTerms = [...terms, 'bakcc'];
+  return locations.some(loc => {
+    const facility = (loc.facility || '').toLowerCase();
+    return allTerms.some(t => facility.includes(t));
+  });
+}
+
+// ── KCI Panel toggle
+function toggleKCIPanel() {
+  if (!kciTrials.length) return;
+  kciPanelOpen = !kciPanelOpen;
+  const panel = document.getElementById('kciPanel');
+  const layout = document.getElementById('mainLayout');
+  panel.classList.toggle('open', kciPanelOpen);
+  layout.classList.toggle('kci-open', kciPanelOpen);
+}
+
+// ── Render KCI portfolio panel
+function renderKCIPanel() {
+  const container = document.getElementById('kciContainer');
+  if (!kciTrials.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:40px 16px">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">No KCI trials found<br>in this search</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = kciTrials.map((trial, idx) => {
+    const nct = getNctId(trial);
+    const title = getTitle(trial);
+    const phases = getPhases(trial);
+    const phaseStr = phases.map(p => p.replace('PHASE', 'Ph ')).join('/') || 'N/A';
+    const sponsor = getSponsor(trial);
+    const startDate = getDate(trial, 'startDateStruct');
+    return `<div class="kci-trial-card" id="kci-card-${idx}" onclick="selectKCITrial(${idx})">
+      <div class="kci-nct">${nct}</div>
+      <div class="kci-title">${title}</div>
+      <div class="kci-meta">
+        <span>${phaseStr}</span>
+        <span>📅 ${startDate}</span>
+      </div>
+      <div class="kci-meta" style="margin-top:4px;color:var(--text3)">
+        ${sponsor.length > 32 ? sponsor.slice(0, 32) + '…' : sponsor}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectKCITrial(idx) {
+  document.querySelectorAll('.trial-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.kci-trial-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`kci-card-${idx}`)?.classList.add('selected');
+
+  selectedTrial = kciTrials[idx];
+  renderDetail(selectedTrial, idx, true);
+  openMobileDetail();
+}
+
+// ── Stats
+function updateStats(trials, totalCount, excludedCount = 0) {
+  document.getElementById('statTotal').textContent = trials.length.toLocaleString();
+  document.getElementById('statExcluded').textContent = excludedCount;
+  
+  const p3 = trials.filter(t => getPhases(t).some(p => p === 'PHASE3')).length;
+  const p2 = trials.filter(t => getPhases(t).some(p => p === 'PHASE2')).length;
+  const ind = trials.filter(t => t.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.class === 'INDUSTRY').length;
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - 1);
+  const newTrials = trials.filter(t => {
+    const d = t.protocolSection?.statusModule?.startDateStruct?.date;
+    return d && new Date(d) >= cutoff;
+  }).length;
+
+  document.getElementById('statPhase3').textContent = p3;
+  document.getElementById('statPhase2').textContent = p2;
+  document.getElementById('statIndustry').textContent = ind;
+  document.getElementById('statNew').textContent = newTrials;
+
+  // Flagged count badge
+  const flagged = trials.filter(t => outreachStatus[getNctId(t)] && outreachStatus[getNctId(t)] !== 'none').length;
+  const badge = document.getElementById('flaggedCount');
+  if (badge) { badge.textContent = flagged; badge.style.display = flagged ? 'inline' : 'none'; }
+}
+
+// ── Helpers
+function getPhases(trial) {
+  return trial.protocolSection?.designModule?.phases || [];
+}
+
+function getPhaseKey(trial) {
+  const phases = getPhases(trial);
+  if (phases.includes('PHASE3')) return 'PHASE3';
+  if (phases.includes('PHASE2') && phases.includes('PHASE1')) return 'PHASE1_PHASE2';
+  if (phases.includes('PHASE2') && phases.includes('PHASE3')) return 'PHASE2_PHASE3';
+  if (phases.includes('PHASE2')) return 'PHASE2';
+  if (phases.includes('PHASE1')) return 'PHASE1';
+  return 'NA';
+}
+
+function getPhaseBadge(trial) {
+  const phases = getPhases(trial);
+  if (!phases.length) return '<span class="phase-badge phase-2">N/A</span>';
+  const label = phases.map(p => p.replace('PHASE', 'Ph ')).join(' / ');
+  const cls = phases.includes('PHASE3') ? 'phase-3' : phases.includes('PHASE2') ? 'phase-2' : 'phase-1';
+  return `<span class="phase-badge ${cls}">${label}</span>`;
+}
+
+// ── Fit score factors (max 100 pts)
+// Each factor returns { label, points, earned, detail }
+function getFitFactors(trial) {
+  const s = trial.protocolSection;
+  const phases = getPhases(trial);
+  const contacts = s?.contactsLocationsModule?.centralContacts || [];
+  const enrollment = s?.designModule?.enrollmentInfo?.count || 0;
+  const collab = s?.sponsorCollaboratorsModule?.collaborators || [];
+  const sponsorClass = s?.sponsorCollaboratorsModule?.leadSponsor?.class || '';
+  const startDate = s?.statusModule?.startDateStruct?.date;
+  const isRecent = startDate && (new Date() - new Date(startDate)) < 1000 * 60 * 60 * 24 * 365;
+  const usSites = (s?.contactsLocationsModule?.locations || []).filter(l => l.country === 'United States').length;
+  const totalSites = (s?.contactsLocationsModule?.locations || []).length;
+
+  return [
+    {
+      label: 'Industry Sponsor',
+      points: 25,
+      earned: sponsorClass === 'INDUSTRY' ? 25 : 0,
+      detail: sponsorClass === 'INDUSTRY'
+        ? 'Industry-sponsored trials have dedicated CRAs and typically move faster to site activation.'
+        : 'Non-industry sponsors (academic/NIH) may require more coordination for site initiation.'
+    },
+    {
+      label: 'Late-Phase Trial',
+      points: 20,
+      earned: phases.includes('PHASE3') ? 20 : phases.includes('PHASE2') ? 12 : phases.length ? 5 : 0,
+      detail: 'Phase 3 trials offer the clearest path to enrollment volume; Phase 2 trials provide scientific value and patient access. Phase 1 trials are scored lower for portfolio gap-filling purposes.'
+    },
+    {
+      label: 'Contact Info Available',
+      points: 20,
+      earned: contacts.length ? 20 : 0,
+      detail: contacts.length
+        ? 'A central contact is listed — KCI can reach out directly without hunting for a sponsor contact.'
+        : 'No central contact listed in the registry. Outreach will require identifying the right sponsor contact independently.'
+    },
+    {
+      label: 'Large Enrollment Target',
+      points: 15,
+      earned: enrollment >= 300 ? 15 : enrollment >= 100 ? 10 : enrollment >= 30 ? 5 : 0,
+      detail: `Enrollment target: ${enrollment || 'not listed'}. Larger trials need more sites, making sponsors more likely to welcome new site requests.`
+    },
+    {
+      label: 'US Sites Present',
+      points: 12,
+      earned: usSites > 0 ? (usSites >= 10 ? 12 : 7) : 0,
+      detail: usSites > 0
+        ? `${usSites} of ${totalSites} sites are in the US — trial infrastructure is already established domestically, easing IRB and regulatory coordination.`
+        : 'No US sites listed yet — may be earlier in site selection or international-only, which adds complexity.'
+    },
+    {
+      label: 'Recently Opened',
+      points: 8,
+      earned: isRecent ? 8 : 0,
+      detail: isRecent
+        ? 'Trial opened within the last 12 months — still in active site expansion and more likely to accept new sites.'
+        : 'Trial has been open longer; sponsor may have a full site roster already.'
+    },
+  ];
+}
+
+function getReadiness(trial) {
+  return Math.min(getFitFactors(trial).reduce((sum, f) => sum + f.earned, 0), 100);
+}
+
+function getReadinessColor(score) {
+  if (score >= 70) return 'var(--green)';
+  if (score >= 40) return 'var(--yellow)';
+  return 'var(--red)';
+}
+
+function getInterventions(trial) {
+  const arms = trial.protocolSection?.armsInterventionsModule?.interventions || [];
+  return [...new Set(arms.map(i => i.name).filter(Boolean))].slice(0, 4);
+}
+
+function getDate(trial, field) {
+  const d = trial.protocolSection?.statusModule?.[field]?.date;
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+function getSponsor(trial) {
+  return trial.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name || '—';
+}
+
+function getSponsorClass(trial) {
+  return trial.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.class || '';
+}
+
+function getNctId(trial) {
+  return trial.protocolSection?.identificationModule?.nctId || '—';
+}
+
+function getTitle(trial) {
+  return trial.protocolSection?.identificationModule?.briefTitle || '—';
+}
+
+function getEnrollment(trial) {
+  const e = trial.protocolSection?.designModule?.enrollmentInfo;
+  return e ? `${e.count?.toLocaleString() || '?'} (${e.type || ''})` : '—';
+}
+
+function getEligibility(trial) {
+  return trial.protocolSection?.eligibilityModule?.eligibilityCriteria || '';
+}
+
+function getSummary(trial) {
+  return trial.protocolSection?.descriptionModule?.briefSummary || '';
+}
+
+function getLocations(trial) {
+  const locs = trial.protocolSection?.contactsLocationsModule?.locations || [];
+  return [...new Set(locs.map(l => l.country).filter(Boolean))];
+}
+
+function getCentralContact(trial) {
+  const contacts = trial.protocolSection?.contactsLocationsModule?.centralContacts || [];
+  return contacts[0] || null;
+}
+
+// ── Collapsible search
+let searchCollapsed = false;
+function toggleSearch() {
+  searchCollapsed = !searchCollapsed;
+  document.getElementById('searchZone').classList.toggle('collapsed', searchCollapsed);
+  document.getElementById('searchToggleBtn').textContent = searchCollapsed ? '▼ Expand' : '▲ Collapse';
+  setTimeout(updateChromeHeight, 250);
+}
+
+function updateSearchPills() {
+  const cond = document.getElementById('conditionInput').value || 'cancer';
+  const line = document.getElementById('lineFilter');
+  const lineVal = line.value;
+  const lineText = line.options[line.selectedIndex]?.text || '';
+  const bio = document.getElementById('biomarkerInput').value;
+  document.getElementById('searchPillCond').textContent = cond;
+  const linePill = document.getElementById('searchPillLine');
+  linePill.textContent = lineText;
+  linePill.style.display = lineVal ? 'inline' : 'none';
+  const bioPill = document.getElementById('searchPillBio');
+  bioPill.textContent = bio; bioPill.style.display = bio ? 'inline' : 'none';
+}
+
+// ── Skeleton loader
+function showSkeletonLoader() {
+  document.getElementById('trialsContainer').innerHTML = Array.from({length: 7}, () => `
+    <div class="skeleton-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="skeleton-line" style="width:80px;margin:0"></div>
+        <div class="skeleton-line" style="width:40px;margin:0"></div>
+      </div>
+      <div class="skeleton-line" style="width:95%"></div>
+      <div class="skeleton-line" style="width:75%"></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <div class="skeleton-line" style="width:55px;margin:0"></div>
+        <div class="skeleton-line" style="width:75px;margin:0"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Fit score ring
+function fitRing(score, color) {
+  const r = 14, circ = 2 * Math.PI * r, dash = (score / 100) * circ;
+  return `<div class="fit-ring">
+    <svg width="36" height="36" viewBox="0 0 36 36">
+      <circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--border2)" stroke-width="3"/>
+      <circle cx="18" cy="18" r="${r}" fill="none" stroke="${color}" stroke-width="3"
+        stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round"/>
+    </svg>
+    <div class="fit-ring-label" style="color:${color}">${score}</div>
+  </div>`;
+}
+
+// ── Detail panel tabs
+let activeTab = 'overview';
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.detail-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.detail-tab-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === tab));
+}
+
+// ── Sponsor CSS class
+function sponsorClass2css(cls) {
+  if (cls === 'INDUSTRY') return 'sponsor-industry';
+  if (cls === 'NIH') return 'sponsor-nih';
+  if (cls === 'OTHER_GOV') return 'sponsor-gov';
+  return 'sponsor-other';
+}
+
+// ── Render list
+function renderTrials(trials) {
+  renderedTrials = trials;
+  if (!trials.length) {
+    document.getElementById('trialsContainer').innerHTML = `
+      <div class="empty-state">
+        <div style="font-family:var(--mono);font-size:12px">No recruiting trials found</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">Try broadening your search criteria</div>
+      </div>`;
+    return;
+  }
+
+  const html = trials.map((trial, idx) => {
+    const nct = getNctId(trial);
+    const title = getTitle(trial);
+    const sponsor = getSponsor(trial);
+    const sponsorCls = getSponsorClass(trial);
+    const interventions = getInterventions(trial);
+    const readiness = getReadiness(trial);
+    const color = getReadinessColor(readiness);
+    const startDate = getDate(trial, 'startDateStruct');
+    const countries = getLocations(trial);
+    const countryStr = countries.slice(0, 2).join(', ') + (countries.length > 2 ? ` +${countries.length - 2}` : '');
+    const status = outreachStatus[nct] || 'none';
+    const flagLabels = { none: '⚑ Flag', pursuing: '⚑ Pursuing', contacted: '✉ Contacted', declined: '✕ Declined' };
+    const flagClass = { none: 'flag-none', pursuing: 'flag-pursuing', contacted: 'flag-contacted', declined: 'flag-declined' };
+    const summary = getSummary(trial).slice(0, 180);
+
+    return `<div class="trial-card ${sponsorClass2css(sponsorCls)}" id="card-${idx}" onclick="selectTrial(${idx})">
+      <div class="card-row1">
+        <div class="card-row1-left">
+          <span class="nct-id">${nct}</span>
+          ${getPhaseBadge(trial)}
+          <span class="status-pill"><span style="width:4px;height:4px;border-radius:50%;background:var(--green);display:inline-block"></span>RECRUITING</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+          <div style="position:relative">
+            <span class="status-flag ${flagClass[status]}" onclick="event.stopPropagation();toggleStatusMenu('menu-${idx}')">${flagLabels[status]}</span>
+            <div class="status-dropdown" id="menu-${idx}">
+              <div class="status-option" style="color:var(--text3)" onclick="event.stopPropagation();setStatus('${nct}',${idx},'none')">⚑ Remove flag</div>
+              <div class="status-option" style="color:var(--accent)" onclick="event.stopPropagation();setStatus('${nct}',${idx},'pursuing')">⚑ Pursuing</div>
+              <div class="status-option" style="color:var(--yellow)" onclick="event.stopPropagation();setStatus('${nct}',${idx},'contacted')">✉ Contacted</div>
+              <div class="status-option" style="color:var(--text3)" onclick="event.stopPropagation();setStatus('${nct}',${idx},'declined')">✕ Declined</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-title">${title}</div>
+
+      ${interventions.length ? `<div class="intervention-tags">${interventions.map(i => `<span class="intervention-tag">${i.length > 32 ? i.slice(0,32)+'…' : i}</span>`).join('')}</div>` : ''}
+
+      <div class="card-row2">
+        <div class="card-meta">
+          <span>📅 ${startDate}</span>
+          <span style="${sponsorCls === 'INDUSTRY' ? 'color:var(--accent)' : ''}">${sponsor.length > 26 ? sponsor.slice(0, 26) + '…' : sponsor}</span>
+          ${countryStr ? `<span>🌐 ${countryStr}</span>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0">
+          ${fitRing(readiness, color)}
+          <span style="font-size:8px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.05em">Fit</span>
+        </div>
+      </div>
+
+      <div class="hover-preview">
+        <div style="font-size:10px;font-family:var(--mono);color:var(--accent);margin-bottom:6px">${nct}</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.55">${summary}${summary.length === 180 ? '…' : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('trialsContainer').innerHTML = html;
+}
+
+// ── Chrome height (header + stats + search) so main layout fills exactly the rest
+function updateChromeHeight() {
+  const header = document.querySelector('header');
+  const banner = document.getElementById('apiKeyBanner');
+  const search = document.getElementById('searchZone');
+  const stats  = document.getElementById('statsRow');
+  const h = (header?.offsetHeight || 0)
+          + (banner?.offsetHeight || 0)
+          + (search?.offsetHeight || 0)
+          + (stats?.offsetHeight  || 0);
+  document.documentElement.style.setProperty('--chrome-height', h + 'px');
+}
+
+window.addEventListener('resize', updateChromeHeight);
+let anthropicApiKey = sessionStorage.getItem('kci_anthropic_key') || '';
+
+function getApiKey() { return anthropicApiKey; }
+
+function saveApiKey(key) {
+  anthropicApiKey = key.trim();
+  if (anthropicApiKey) {
+    sessionStorage.setItem('kci_anthropic_key', anthropicApiKey);
+    document.getElementById('apiKeyBanner').style.display = 'none';
+    aiCache = {};
+    const btn = document.getElementById('apiKeyBtn');
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    btn.textContent = '◈ AI READY';
+  }
+}
+
+function showApiKeyBanner() {
+  const banner = document.getElementById('apiKeyBanner');
+  banner.style.display = banner.style.display === 'flex' ? 'none' : 'flex';
+}
+
+function submitApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (val.startsWith('sk-ant-')) {
+    saveApiKey(val);
+    document.getElementById('apiKeyInput').value = '';
+  } else {
+    document.getElementById('apiKeyError').style.display = 'block';
+  }
+}
+
+
+function isMobile() { return window.innerWidth <= 600; }
+
+function openMobileDetail() {
+  if (!isMobile()) return;
+  const panel = document.getElementById('detailPanel');
+  const closeBar = document.getElementById('mobileSheetClose');
+  panel.classList.add('mobile-open');
+  if (closeBar) closeBar.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobileDetail() {
+  const panel = document.getElementById('detailPanel');
+  const closeBar = document.getElementById('mobileSheetClose');
+  panel.classList.remove('mobile-open');
+  if (closeBar) closeBar.style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+// ── Select trial
+function selectTrial(idx) {
+  document.querySelectorAll('.trial-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.kci-trial-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById(`card-${idx}`);
+  if (card) card.classList.add('selected');
+
+  selectedTrial = renderedTrials[idx];
+  renderDetail(selectedTrial, idx, false);
+  openMobileDetail();
+}
+
+function clearDetail() {
+  selectedTrial = null;
+  document.getElementById('detailEmpty').style.display = 'flex';
+  document.getElementById('detailContent').style.display = 'none';
+  closeMobileDetail();
+}
+
+// Close mobile sheet on Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMobileDetail(); });
+
+function renderDetail(trial, idx, isKCI = false) {
+  document.getElementById('detailEmpty').style.display = 'none';
+  const el = document.getElementById('detailContent');
+  el.style.display = 'block';
+
+  // Scroll the detail panel to top so content is always visible at click point
+  const panel = document.getElementById('detailPanel');
+  if (panel) panel.scrollTop = 0;
+
+  const nct = getNctId(trial);
+  const title = getTitle(trial);
+  const sponsor = getSponsor(trial);
+  const contact = getCentralContact(trial);
+  const readiness = getReadiness(trial);
+  const interventions = getInterventions(trial);
+  const enrollment = getEnrollment(trial);
+  const startDate = getDate(trial, 'startDateStruct');
+  const endDate = getDate(trial, 'primaryCompletionDateStruct');
+  const phases = getPhases(trial);
+  const countries = getLocations(trial);
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
+      <div class="detail-nct">${nct}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-shrink:0">
+        <div style="position:relative">
+          <span id="detailStatus-${nct}" class="status-flag ${['pursuing','contacted','declined'].includes(outreachStatus[nct]||'') ? {pursuing:'flag-pursuing',contacted:'flag-contacted',declined:'flag-declined'}[outreachStatus[nct]] : 'flag-none'}" onclick="toggleStatusMenu('detail-menu-${nct}')">${{none:'⚑ Flag',pursuing:'⚑ Pursuing',contacted:'✉ Contacted',declined:'✕ Declined'}[outreachStatus[nct]||'none']}</span>
+          <div class="status-dropdown" id="detail-menu-${nct}">
+            <div class="status-option" style="color:var(--text3)" onclick="event.stopPropagation();setStatus('${nct}',null,'none')">⚑ Remove flag</div>
+            <div class="status-option" style="color:var(--accent)" onclick="event.stopPropagation();setStatus('${nct}',null,'pursuing')">⚑ Pursuing</div>
+            <div class="status-option" style="color:var(--yellow)" onclick="event.stopPropagation();setStatus('${nct}',null,'contacted')">✉ Contacted</div>
+            <div class="status-option" style="color:var(--text3)" onclick="event.stopPropagation();setStatus('${nct}',null,'declined')">✕ Declined</div>
+          </div>
+        </div>
+        <button onclick="clearDetail()" title="Close" style="background:none;border:1px solid var(--border2);border-radius:4px;color:var(--text3);cursor:pointer;font-size:12px;line-height:1;padding:3px 7px;transition:all 0.12s" onmouseover="this.style.color='var(--text)';this.style.borderColor='var(--text2)'" onmouseout="this.style.color='var(--text3)';this.style.borderColor='var(--border2)'">✕</button>
+      </div>
+    </div>
+    <div class="detail-title">${title}</div>
+
+    <div class="detail-tabs">
+      <button class="detail-tab active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+      <button class="detail-tab" data-tab="fit" onclick="switchTab('fit')">Fit Score</button>
+      <button class="detail-tab" data-tab="ai" onclick="switchTab('ai')">AI + Outreach</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div class="detail-tab-pane active" data-pane="overview">
+      ${(() => {
+        const elig = getEligibility(trial);
+        const mutMatches = elig.match(/\b(EGFR|KRAS|ALK|ROS1|BRAF|HER2|BRCA|PIK3CA|MSI-H|TMB|PD-L1|IDH|FLT3|NPM1|MET|RET|NTRK|TP53|VHL|SETD2|HIF|PTEN|AR|BCR-ABL|JAK2|CALR)\b/gi) || [];
+        const muts = [...new Set(mutMatches.map(m => m.toUpperCase()))];
+        return muts.length ? `<div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.2);border-radius:6px;padding:10px 12px;margin-bottom:14px">
+          <div style="font-size:10px;font-family:var(--mono);color:#a78bfa;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px">⬡ Biomarker / Mutation Requirements</div>
+          <div class="intervention-tags" style="margin:0">${muts.map(m=>`<span class="intervention-tag">${m}</span>`).join('')}</div>
+        </div>` : '';
+      })()}
+
+      <div class="detail-grid">
+        <div class="detail-kv">
+          <div class="detail-kv-label">Phase</div>
+          <div class="detail-kv-value">${phases.map(p=>p.replace('PHASE','Phase ')).join(' / ') || 'N/A'}</div>
+        </div>
+        <div class="detail-kv">
+          <div class="detail-kv-label">Enrollment Target</div>
+          <div class="detail-kv-value">${enrollment}</div>
+        </div>
+        <div class="detail-kv">
+          <div class="detail-kv-label">Start Date</div>
+          <div class="detail-kv-value">${startDate}</div>
+        </div>
+        <div class="detail-kv">
+          <div class="detail-kv-label">Primary Completion</div>
+          <div class="detail-kv-value">${endDate}</div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-label">Lead Sponsor</div>
+        <div class="detail-content">
+          ${sponsor}
+          ${getSponsorClass(trial) === 'INDUSTRY' ? '<span style="color:var(--accent);font-family:var(--mono);font-size:10px;margin-left:8px">● INDUSTRY</span>' : ''}
+        </div>
+      </div>
+
+      ${interventions.length ? `
+      <div class="detail-section">
+        <div class="detail-section-label">Interventions</div>
+        <div class="intervention-tags" style="margin:0">${interventions.map(i=>`<span class="intervention-tag">${i}</span>`).join('')}</div>
+      </div>` : ''}
+
+      ${countries.length ? `
+      <div class="detail-section">
+        <div class="detail-section-label">Countries (${countries.length})</div>
+        <div class="detail-content">${countries.join(' · ')}</div>
+      </div>` : ''}
+
+      ${contact ? `
+      <div class="detail-section">
+        <div class="detail-section-label">Central Contact</div>
+        <div class="detail-content">
+          ${contact.name || '—'}<br>
+          ${contact.phone ? `<span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${contact.phone}</span><br>` : ''}
+          ${contact.email ? `<a href="mailto:${contact.email}" class="sponsor-link">${contact.email}</a>` : ''}
+        </div>
+      </div>` : ''}
+
+      <div class="detail-section">
+        <div class="detail-section-label">ClinicalTrials.gov</div>
+        <div class="detail-content">
+          <a href="https://clinicaltrials.gov/study/${nct}" target="_blank" class="sponsor-link">View full record ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIT SCORE TAB -->
+    <div class="detail-tab-pane" data-pane="fit">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding:16px;background:var(--bg);border-radius:8px;border:1px solid var(--border)">
+        ${fitRing(readiness, getReadinessColor(readiness))}
+        <div>
+          <div style="font-size:22px;font-family:var(--mono);font-weight:600;color:${getReadinessColor(readiness)}">${readiness}<span style="font-size:13px;color:var(--text3)"> / 100</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Outreach fit score</div>
+        </div>
+      </div>
+      ${getFitFactors(selectedTrial).map(f => `
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="flex-shrink:0;width:20px;height:20px;border-radius:50%;background:${f.earned > 0 ? 'rgba(16,185,129,0.15)' : 'rgba(100,116,139,0.1)'};border:1px solid ${f.earned > 0 ? 'var(--green)' : 'var(--border2)'};display:flex;align-items:center;justify-content:center;font-size:9px;margin-top:1px">
+            ${f.earned > 0 ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--text3)">–</span>'}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span style="font-size:11px;font-weight:500;color:${f.earned > 0 ? 'var(--text)' : 'var(--text3)'}">${f.label}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:${f.earned > 0 ? getReadinessColor(f.earned / f.points * 100) : 'var(--text3)'}">+${f.earned} / ${f.points}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px">${f.detail}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- AI + OUTREACH TAB -->
+    <div class="detail-tab-pane" data-pane="ai">
+      <div class="ai-insight-box" id="aiBox-${idx}">
+        <div class="ai-insight-header">◈ AI Analysis</div>
+        <div class="ai-insight-text" id="aiText-${idx}">
+          <div class="ai-loading"><div class="ai-spinner"></div> Analyzing trial for KCI portfolio fit…</div>
+        </div>
+      </div>
+
+      ${isKCI ? `
+      <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:8px;padding:12px 16px;margin-top:12px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:18px">✅</span>
+        <div>
+          <div style="font-size:12px;font-weight:500;color:var(--green)">KCI is already a site on this trial</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">No outreach needed — this trial is active in your portfolio.</div>
+        </div>
+      </div>
+      <a href="https://clinicaltrials.gov/study/${nct}" target="_blank" style="display:block;margin-top:10px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--text3);text-decoration:none;padding:8px;border:1px solid var(--border);border-radius:6px;transition:all 0.12s" onmouseover="this.style.borderColor='var(--text2)'" onmouseout="this.style.borderColor='var(--border)'">View on ClinicalTrials.gov ↗</a>
+      ` : `
+      <button class="outreach-btn" style="margin-top:12px" onclick="openOutreach(${idx})">✉ DRAFT SPONSOR OUTREACH EMAIL</button>
+      `}
+    </div>
+  `;
+
+  // Auto-switch to last active tab
+  switchTab(activeTab);
+
+  // Get AI analysis
+  getAIAnalysis(trial, idx);
+}
+
+// ── AI Analysis via Claude API
+async function getAIAnalysis(trial, idx) {
+  const nct = getNctId(trial);
+  if (aiCache[nct]) {
+    document.getElementById(`aiText-${idx}`).innerHTML = aiCache[nct];
+    return;
+  }
+
+  const isKCITrial = kciTrials.some(t => getNctId(t) === nct);
+  const eligibility = getEligibility(trial);
+  // Extract mutation/biomarker requirements from eligibility text
+  const mutationHints = eligibility.match(/\b(EGFR|KRAS|ALK|ROS1|BRAF|HER2|BRCA|PIK3CA|MSI-H|TMB|PD-L1|IDH|FLT3|NPM1|MET|RET|NTRK|TP53|VHL|SETD2|HIF|PTEN|AR|BCR-ABL|JAK2|CALR)\b/gi) || [];
+  const uniqueMutations = [...new Set(mutationHints.map(m => m.toUpperCase()))];
+
+  const prompt = `You are a clinical trials coordinator at KCI (Karmanos Cancer Institute, Detroit, Michigan — Michigan's only NCI-designated cancer center)${isKCITrial ? ' reviewing one of your CURRENTLY ACTIVE trials' : ' evaluating whether to pursue opening a trial at your site'}.
+
+Trial: ${getTitle(trial)}
+NCT: ${getNctId(trial)}
+Phase: ${getPhases(trial).join('/')}
+Sponsor: ${getSponsor(trial)} (${getSponsorClass(trial)})
+Interventions: ${getInterventions(trial).join(', ')}
+Summary: ${getSummary(trial).slice(0, 400)}
+Eligibility excerpt: ${eligibility.slice(0, 400)}
+Biomarker/mutation requirements detected: ${uniqueMutations.length ? uniqueMutations.join(', ') : 'none identified'}
+Enrollment target: ${getEnrollment(trial)}
+Countries: ${getLocations(trial).join(', ')}
+${isKCITrial ? 'STATUS: KCI IS ALREADY AN ACTIVE SITE ON THIS TRIAL.' : ''}
+
+Provide a concise 3-bullet analysis (max 70 words total) covering:
+${isKCITrial
+  ? '1. Current status and what stage this trial is likely in\n2. Biomarker/screening considerations for your existing patient population\n3. One key thing to monitor or optimize for this active trial'
+  : '1. Patient population and biomarker screening feasibility at a large Michigan academic cancer center serving a diverse urban + regional population\n2. Scientific/competitive positioning — what makes this trial timely or strategically valuable\n3. One practical note on mutation testing requirements, sponsor outreach timing, or site activation considerations'}
+
+Format as 3 short bullets starting with ◦. Be direct and specific. Do not restate the trial title.`;
+
+  try {
+    const key = getApiKey();
+    if (!key) {
+      const el = document.getElementById(`aiText-${idx}`);
+      if (el) el.innerHTML = `<span style="color:var(--text3);font-size:11px">AI analysis requires an Anthropic API key. <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="showApiKeyBanner()">Add your key ↗</span></span>`;
+      return;
+    }
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Analysis unavailable.';
+    const formatted = text.replace(/◦ /g, '<br>◦ ').replace(/^\n/, '').trim();
+    aiCache[nct] = formatted;
+
+    const el = document.getElementById(`aiText-${idx}`);
+    if (el) el.innerHTML = formatted;
+
+  } catch (e) {
+    const el = document.getElementById(`aiText-${idx}`);
+    if (el) el.innerHTML = `<span style="color:var(--text3);font-size:11px">AI analysis unavailable. <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="showApiKeyBanner()">Check your API key ↗</span></span>`;
+  }
+}
+
+// ── Outreach Email
+async function openOutreach(idx) {
+  const trial = selectedTrial;
+  if (!trial) return;
+  const nct = getNctId(trial);
+  const title = getTitle(trial);
+  const sponsor = getSponsor(trial);
+  const phase = getPhases(trial).map(p => p.replace('PHASE', 'Phase ')).join('/');
+  const contact = getCentralContact(trial);
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="ai-loading"><div class="ai-spinner"></div> Drafting outreach email…</div>`;
+  document.getElementById('outreachModal').style.display = 'flex';
+
+  const prompt = `Write a professional, concise sponsor outreach email from KCI (Karmanos Cancer Institute, Detroit, Michigan) requesting to open the following clinical trial at their site.
+
+Trial: ${title}
+NCT ID: ${nct}
+Phase: ${phase}
+Lead Sponsor: ${sponsor}
+Interventions: ${getInterventions(trial).join(', ')}
+Brief Summary: ${getSummary(trial).slice(0, 300)}
+${contact?.name ? `Contact Name: ${contact.name}` : ''}
+
+Write a 150-200 word email. Include:
+- Subject line
+- Professional greeting${contact?.name ? ` addressed to ${contact.name}` : ''}
+- Brief introduction to KCI (NCI-designated cancer center, Michigan's only, strong oncology program)  
+- Specific interest in this trial and why KCI is a strong site (patient population, expertise, Michigan catchment)
+- Clear ask to connect about site initiation
+- Professional closing
+
+Format: Subject: [subject line]
+
+[email body]
+
+Sign as: [Clinical Trials Office, Karmanos Cancer Institute]`;
+
+  try {
+    const key = getApiKey();
+    if (!key) {
+      document.getElementById('modalContent').innerHTML = `<div style="text-align:center;padding:20px"><div style="color:var(--text2);margin-bottom:12px">An Anthropic API key is required to draft emails.</div><button onclick="closeModal();showApiKeyBanner()" style="background:var(--accent);border:none;border-radius:6px;color:#0b0f1a;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:600;padding:8px 16px">Add API Key</button></div>`;
+      return;
+    }
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const emailText = data.content?.[0]?.text || 'Could not generate email.';
+
+    document.getElementById('modalContent').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px">
+        ${contact?.email ? `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:10px;font-family:var(--mono);color:var(--text3);width:28px">To:</span><a href="mailto:${contact.email}" style="font-size:12px;color:var(--accent);font-family:var(--mono);text-decoration:none">${contact.email}</a></div>` : `<div style="font-size:11px;color:var(--text3);font-family:var(--mono)">No central contact email listed — check ClinicalTrials.gov for sponsor contacts.</div>`}
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:10px;font-family:var(--mono);color:var(--text3);width:28px">Re:</span><span style="font-size:12px;color:var(--text2);font-family:var(--mono)">${nct} · ${sponsor}</span></div>
+      </div>
+      <div class="email-preview" id="emailBody">${emailText}</div>`;
+
+  } catch (e) {
+    document.getElementById('modalContent').innerHTML = `<div style="color:var(--red)">Failed to generate email. Please try again.</div>`;
+  }
+}
+
+function closeModal() {
+  document.getElementById('outreachModal').style.display = 'none';
+}
+
+function copyEmail() {
+  const el = document.getElementById('emailBody');
+  if (el) {
+    navigator.clipboard.writeText(el.textContent);
+    const btn = event.target;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy Email', 1500);
+  }
+}
+
+// ── Auto-run on load
+// ── App tab switcher
+function switchAppTab(tab) {
+  document.querySelectorAll('.app-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.app-view').forEach(v => {
+    v.classList.remove('active');
+    v.style.display = 'none';
+  });
+  const activeTab = document.querySelector(`.app-tab[onclick*="'${tab}'"]`);
+  if (activeTab) activeTab.classList.add('active');
+  const activeView = document.getElementById(`view-${tab}`);
+  if (activeView) {
+    activeView.classList.add('active');
+    activeView.style.display = 'block';
+  }
+  updateChromeHeight();
+}
+
+// ── Gap Analysis data matrix — all entries below replaced
+const GAP_MATRIX = [
+  // Lung
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'EGFR+',        lines: ['1L','2L','3L+'] },
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'ALK+',         lines: ['1L','2L','3L+'] },
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'KRAS G12C',    lines: ['1L','2L','3L+'] },
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'RET/ROS1/MET', lines: ['1L','2L'] },
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'PD-L1 High',   lines: ['1L','2L'] },
+  { section: 'Lung Cancer', cancer: 'NSCLC', biomarker: 'No driver mutation', lines: ['1L','2L','3L+'] },
+  { section: 'Lung Cancer', cancer: 'SCLC',  biomarker: 'Any',          lines: ['1L','2L','3L+'] },
+  // Breast
+  { section: 'Breast Cancer', cancer: 'Breast', biomarker: 'HER2+',     lines: ['1L','2L','3L+'] },
+  { section: 'Breast Cancer', cancer: 'Breast', biomarker: 'HR+/HER2−', lines: ['1L','2L','3L+'] },
+  { section: 'Breast Cancer', cancer: 'Breast', biomarker: 'TNBC',      lines: ['1L','2L','3L+'] },
+  { section: 'Breast Cancer', cancer: 'Breast', biomarker: 'BRCA1/2',   lines: ['1L','2L'] },
+  // GI
+  { section: 'GI Cancers', cancer: 'Colorectal', biomarker: 'MSI-H/dMMR',      lines: ['1L','2L','3L+'] },
+  { section: 'GI Cancers', cancer: 'Colorectal', biomarker: 'RAS/RAF wildtype', lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Colorectal', biomarker: 'BRAF V600E',       lines: ['2L','3L+'] },
+  { section: 'GI Cancers', cancer: 'Colorectal', biomarker: 'HER2+',            lines: ['2L','3L+'] },
+  { section: 'GI Cancers', cancer: 'Pancreatic', biomarker: 'BRCA/PALB2',       lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Pancreatic', biomarker: 'KRAS G12C',        lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Pancreatic', biomarker: 'No mutation',       lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Gastric/GEJ', biomarker: 'HER2+',           lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Gastric/GEJ', biomarker: 'PD-L1+',          lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Gastric/GEJ', biomarker: 'No mutation',      lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'HCC',          biomarker: 'Any',             lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Cholangiocarcinoma', biomarker: 'IDH1/FGFR2', lines: ['1L','2L'] },
+  { section: 'GI Cancers', cancer: 'Cholangiocarcinoma', biomarker: 'No mutation', lines: ['1L','2L'] },
+  // GU
+  { section: 'GU Cancers', cancer: 'Renal Cell (ccRCC)',  biomarker: 'Any',            lines: ['1L','2L','3L+'] },
+  { section: 'GU Cancers', cancer: 'Renal Cell (nccRCC)', biomarker: 'Any',            lines: ['1L','2L'] },
+  { section: 'GU Cancers', cancer: 'Bladder/Urothelial',  biomarker: 'Any',            lines: ['1L','2L','3L+'] },
+  { section: 'GU Cancers', cancer: 'Prostate (mHSPC)',    biomarker: 'Any',            lines: ['1L'] },
+  { section: 'GU Cancers', cancer: 'Prostate (mCRPC)',    biomarker: 'BRCA/HRR',       lines: ['1L','2L','3L+'] },
+  { section: 'GU Cancers', cancer: 'Prostate (mCRPC)',    biomarker: 'No HRR mutation', lines: ['1L','2L'] },
+  // Gyn
+  { section: 'Gynecologic', cancer: 'Endometrial', biomarker: 'MSI-H/dMMR', lines: ['1L','2L'] },
+  { section: 'Gynecologic', cancer: 'Endometrial', biomarker: 'HER2+',      lines: ['1L','2L'] },
+  { section: 'Gynecologic', cancer: 'Endometrial', biomarker: 'No mutation', lines: ['1L','2L'] },
+  { section: 'Gynecologic', cancer: 'Ovarian',     biomarker: 'BRCA1/2',    lines: ['1L','2L','3L+'] },
+  { section: 'Gynecologic', cancer: 'Ovarian',     biomarker: 'No mutation', lines: ['1L','2L'] },
+  { section: 'Gynecologic', cancer: 'Cervical',    biomarker: 'Any',         lines: ['1L','2L'] },
+  // Other Solid
+  { section: 'Other Solid Tumors', cancer: 'Head & Neck (HNSCC)', biomarker: 'PD-L1+',     lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Head & Neck (HNSCC)', biomarker: 'No mutation', lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Melanoma',    biomarker: 'BRAF V600',    lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Melanoma',    biomarker: 'No mutation',  lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Thyroid',     biomarker: 'Any',          lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Sarcoma',     biomarker: 'Any',          lines: ['1L','2L','3L+'] },
+  { section: 'Other Solid Tumors', cancer: 'Neuroendocrine Tumors', biomarker: 'Any', lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Glioblastoma (GBM)', biomarker: 'Any',   lines: ['1L','2L'] },
+  { section: 'Other Solid Tumors', cancer: 'Mesothelioma', biomarker: 'Any',         lines: ['1L','2L'] },
+  // Heme
+  { section: 'Hematologic Malignancies', cancer: 'AML',    biomarker: 'FLT3',       lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'AML',    biomarker: 'IDH1/IDH2',  lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'AML',    biomarker: 'No mutation', lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'MDS',    biomarker: 'Any',         lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'CLL/SLL', biomarker: 'BTK/BCL2',  lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'CLL/SLL', biomarker: 'No mutation', lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'DLBCL',  biomarker: 'Any',         lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'Follicular Lymphoma', biomarker: 'Any', lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'Multiple Myeloma', biomarker: 'Any', lines: ['1L','2L','3L+'] },
+  { section: 'Hematologic Malignancies', cancer: 'ALL',    biomarker: 'Ph+',         lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'ALL',    biomarker: 'Ph−',         lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'CML',    biomarker: 'BCR-ABL',    lines: ['1L','Relapsed/Refractory'] },
+  { section: 'Hematologic Malignancies', cancer: 'Hodgkin Lymphoma', biomarker: 'Any', lines: ['1L','Relapsed/Refractory'] },
+];
+const LINE_COLS = ['1L','2L','3L+','Relapsed/Refractory'];
+const LINE_LABELS = { '1L':'1st Line','2L':'2nd Line','3L+':'3rd Line+','Relapsed/Refractory':'Relapsed / Refractory' };
+
+// ── Fetch KCI trials — use quoted facility name search for precision
+async function fetchKCITrials() {
+  const KCI_FACILITY_TERMS = ['karmanos cancer institute', 'barbara ann karmanos', 'karmanos cancer'];
+  const seen = new Set();
+  let allFetched = [];
+  let searchNum = 0;
+
+  const searches = [
+    { 'query.term': '"Karmanos Cancer Institute"' },
+    { 'query.term': '"Barbara Ann Karmanos"' },
+    { 'query.term': 'Karmanos', 'query.cond': 'cancer' },
+  ];
+
+  for (const searchParams of searches) {
+    searchNum++;
+    let pageToken = null;
+    do {
+      const params = new URLSearchParams({ 'filter.overallStatus': 'RECRUITING', 'pageSize': 200, 'format': 'json', ...searchParams });
+      if (pageToken) params.set('pageToken', pageToken);
+      const res = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params}`);
+      if (!res.ok) { pageToken = null; break; }
+      const data = await res.json();
+      for (const t of data.studies || []) {
+        const nct = t.protocolSection?.identificationModule?.nctId;
+        if (!nct || seen.has(nct)) continue;
+        const locs = t.protocolSection?.contactsLocationsModule?.locations || [];
+        const isKCI = locs.some(l => KCI_FACILITY_TERMS.some(k => (l.facility || '').toLowerCase().includes(k)));
+        const sponsorName = (t.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name || '').toLowerCase();
+        const isWSUDetroit = sponsorName.includes('wayne state') && locs.some(l => (l.city || '').toLowerCase() === 'detroit');
+        if (isKCI || isWSUDetroit) { seen.add(nct); allFetched.push(t); }
+      }
+      pageToken = data.nextPageToken || null;
+      const txt = document.getElementById('gapContainer')?.querySelector('.loading-text');
+      if (txt) txt.textContent = `Search ${searchNum}/${searches.length} — ${allFetched.length} KCI trials found…`;
+    } while (pageToken);
+  }
+  return allFetched;
+}
+
+// ── Match trial to matrix row + line
+// ── Stage detection from conditions field
+function getTrialStage(trial) {
+  const conditionsList = (trial.protocolSection?.conditionsModule?.conditions || [])
+    .map(c => c.toLowerCase());
+  const title = (trial.protocolSection?.identificationModule?.briefTitle || '').toLowerCase();
+  const condStr = conditionsList.join(' ') + ' ' + title;
+
+  if (condStr.includes('metastatic') || condStr.includes('stage iv') || condStr.includes('stage 4') ||
+      condStr.includes('advanced') || condStr.includes('unresectable')) {
+    if (condStr.includes('locally advanced') || condStr.includes('locally-advanced')) return 'Locally Advanced / Metastatic';
+    return 'Metastatic / Advanced';
+  }
+  if (condStr.includes('locally advanced') || condStr.includes('locally-advanced')) return 'Locally Advanced';
+  if (condStr.includes('resectable') || condStr.includes('early stage') || condStr.includes('early-stage') ||
+      condStr.includes('stage i') || condStr.includes('stage ii') || condStr.includes('stage iii') ||
+      condStr.includes('adjuvant') || condStr.includes('neoadjuvant') || condStr.includes('operable')) return 'Early / Resectable';
+  if (condStr.includes('oligometastatic')) return 'Oligometastatic';
+  return 'Not Specified';
+}
+
+function trialMatchesRow(trial, row) {
+  const conditionsList = (trial.protocolSection?.conditionsModule?.conditions || [])
+    .map(c => c.toLowerCase());
+  const conditionsStr = conditionsList.join(' | ');
+  const title = (trial.protocolSection?.identificationModule?.briefTitle || '').toLowerCase();
+  const summary = (trial.protocolSection?.descriptionModule?.briefSummary || '').toLowerCase();
+  const bioText = title + ' ' + summary;
+
+  // Helper: check if term appears in text but NOT preceded by "non-" or "non " 
+  // This prevents "small-cell lung" matching inside "non-small-cell lung"
+  function matchesExcl(text, term) {
+    let idx = text.indexOf(term);
+    while (idx !== -1) {
+      const before = text.slice(Math.max(0, idx - 4), idx);
+      if (!before.endsWith('non-') && !before.endsWith('non ')) return true;
+      idx = text.indexOf(term, idx + 1);
+    }
+    return false;
+  }
+
+  // Basket/pan-tumor exclusion
+  const basketKeywords = ['solid tumor','solid tumour','advanced solid tumor','advanced malignancy',
+    'advanced solid malignancy','any solid','multiple tumor','multiple cancer','tumor agnostic',
+    'cancer of unknown primary','carcinoma of unknown primary','unresectable solid','malignant neoplasm'];
+  if (conditionsList.some(c => basketKeywords.some(k => c.includes(k)))) return null;
+
+  // Multi-organ-system basket detection
+  const organSystems = ['lung','breast','colon','prostate','ovarian','bladder','kidney','melanoma',
+    'sarcoma','leukemia','lymphoma','myeloma','pancreatic','gastric','hepat','cervical','thyroid'];
+  if (organSystems.filter(o => conditionsStr.includes(o)).length >= 3) return null;
+
+  // Cancer rules — req: at least one must match; exc: any match (with non- guard) = reject
+  const cancerRules = {
+    'NSCLC': {
+      req: ['non-small-cell lung','non-small cell lung','nsclc','lung adenocarcinoma','lung squamous',
+            'non small cell lung','adenocarcinoma of the lung','squamous cell carcinoma of the lung',
+            'carcinoma, non-small-cell lung','carcinoma, non-small cell lung'],
+      exc: ['small cell lung carcinoma','small-cell lung carcinoma','sclc','small cell lung cancer',
+            'carcinoma, small cell','large cell neuroendocrine of lung','mesothelioma']
+    },
+    'SCLC': {
+      req: ['small cell lung','sclc','small-cell lung','carcinoma, small cell'],
+      exc: ['non-small-cell lung','non-small cell lung','carcinoma, non-small-cell lung']
+    },
+    'Breast': {
+      req: ['breast cancer','breast carcinoma','breast neoplasm','carcinoma of the breast',
+            'breast neoplasms','breast tumor','breast tumour'],
+      exc: ['solid tumor','solid tumour','lung cancer','colorectal','ovarian cancer',
+            'prostate cancer','multiple myeloma','leukemia','lymphoma','bladder cancer',
+            'melanoma','sarcoma','pancreatic cancer','gastric cancer','hepatocellular',
+            'cervical cancer','endometrial cancer','advanced malignancy','kidney cancer']
+    },
+    'Colorectal': {
+      req: ['colorectal cancer','colorectal carcinoma','colon cancer','rectal cancer',
+            'colon carcinoma','rectal carcinoma','colorectal neoplasm','colonic neoplasms',
+            'rectal neoplasms','colorectal neoplasms','carcinoma of the colon',
+            'carcinoma of the rectum','crc'],
+      exc: ['anal cancer','anal carcinoma','small bowel','small intestine']
+    },
+    'Pancreatic': {
+      req: ['pancreatic cancer','pancreatic carcinoma','pancreatic adenocarcinoma',
+            'cancer of the pancreas','pancreatic ductal adenocarcinoma','exocrine pancreatic',
+            'pancreatic neoplasms','carcinoma of the pancreas'],
+      exc: ['pancreatic neuroendocrine','pnet','islet cell']
+    },
+    'HCC': {
+      req: ['hepatocellular carcinoma','hepatocellular cancer','hcc',
+            'carcinoma, hepatocellular','liver cell carcinoma'],
+      exc: ['cholangiocarcinoma','bile duct','biliary','solid tumor','breast','lung cancer',
+            'colon','prostate','leukemia','lymphoma','myeloma']
+    },
+    'Gastric/GEJ': {
+      req: ['gastric cancer','gastric carcinoma','gastroesophageal junction',
+            'stomach cancer','stomach carcinoma','gastric adenocarcinoma',
+            'carcinoma of the stomach','stomach neoplasms','gastric neoplasms'],
+      exc: ['esophageal cancer','esophageal carcinoma','esophageal squamous',
+            'esophageal adenocarcinoma']
+    },
+    'Cholangiocarcinoma': {
+      req: ['cholangiocarcinoma','bile duct cancer','biliary tract cancer','biliary cancer',
+            'intrahepatic cholangiocarcinoma','extrahepatic cholangiocarcinoma',
+            'gallbladder cancer','biliary neoplasms'],
+      exc: ['hepatocellular']
+    },
+    'Renal Cell (ccRCC)': {
+      req: ['clear cell renal cell carcinoma','clear-cell renal cell carcinoma','ccrcc',
+            'clear cell kidney cancer','carcinoma, renal cell, clear cell'],
+      exc: ['non-clear cell','papillary renal','chromophobe','translocation renal',
+            'urothelial','bladder']
+    },
+    'Renal Cell (nccRCC)': {
+      req: ['non-clear cell renal','papillary renal cell','chromophobe renal',
+            'renal cell carcinoma','kidney cancer','renal carcinoma','kidney carcinoma',
+            'carcinoma, renal cell','renal neoplasms'],
+      exc: ['clear cell renal cell carcinoma','clear-cell renal cell carcinoma','ccrcc',
+            'bladder','urothelial']
+    },
+    'Bladder/Urothelial': {
+      req: ['bladder cancer','urothelial carcinoma','urothelial cancer',
+            'transitional cell carcinoma of the bladder','bladder carcinoma',
+            'bladder neoplasms','urinary bladder neoplasms'],
+      exc: ['renal cell','kidney cancer']
+    },
+    'Prostate (mHSPC)': {
+      req: ['prostate cancer','prostatic carcinoma','prostate carcinoma',
+            'prostate adenocarcinoma','prostatic neoplasms'],
+      exc: ['castration-resistant','crpc','mcrpc','bladder','urothelial']
+    },
+    'Prostate (mCRPC)': {
+      req: ['prostate cancer','prostatic carcinoma','prostate carcinoma',
+            'castration-resistant prostate','crpc','mcrpc','prostatic neoplasms'],
+      exc: ['bladder','urothelial','hormone-sensitive','hspc']
+    },
+    'Endometrial': {
+      req: ['endometrial cancer','endometrial carcinoma','uterine cancer','uterine carcinoma',
+            'carcinoma of the endometrium','uterine sarcoma','carcinosarcoma of the uterus',
+            'uterine neoplasms','endometrial neoplasms'],
+      exc: ['ovarian','cervical','fallopian']
+    },
+    'Ovarian': {
+      req: ['ovarian cancer','ovarian carcinoma','fallopian tube cancer','peritoneal cancer',
+            'ovarian neoplasm','epithelial ovarian','ovarian neoplasms','fallopian tube neoplasms'],
+      exc: ['endometrial','uterine','cervical']
+    },
+    'Cervical': {
+      req: ['cervical cancer','cervical carcinoma','carcinoma of the cervix','uterine cervix',
+            'uterine cervical neoplasms'],
+      exc: ['endometrial','uterine cancer','ovarian','solid tumor','breast','lung cancer',
+            'colon','leukemia','lymphoma','myeloma']
+    },
+    'Head & Neck (HNSCC)': {
+      req: ['head and neck squamous cell carcinoma','hnscc',
+            'squamous cell carcinoma of the head and neck','oropharyngeal cancer',
+            'oral cancer','laryngeal cancer','hypopharyngeal cancer',
+            'nasopharyngeal carcinoma','head and neck neoplasms'],
+      exc: ['thyroid','salivary gland','sinonasal']
+    },
+    'Melanoma': {
+      req: ['melanoma','malignant melanoma','cutaneous melanoma','skin melanoma'],
+      exc: ['uveal melanoma','ocular melanoma','choroidal melanoma','solid tumor','breast',
+            'lung cancer','colon','leukemia','lymphoma','myeloma','sarcoma']
+    },
+    'Thyroid': {
+      req: ['thyroid cancer','thyroid carcinoma','papillary thyroid','follicular thyroid',
+            'anaplastic thyroid','medullary thyroid','differentiated thyroid',
+            'thyroid neoplasms'],
+      exc: ['solid tumor','breast','lung cancer','colon','leukemia','lymphoma','myeloma']
+    },
+    'Sarcoma': {
+      req: ['sarcoma','leiomyosarcoma','liposarcoma','rhabdomyosarcoma','osteosarcoma',
+            'ewing sarcoma','synovial sarcoma','fibrosarcoma','angiosarcoma','chondrosarcoma'],
+      exc: ['kaposi','gastrointestinal stromal']
+    },
+    'Neuroendocrine Tumors': {
+      req: ['neuroendocrine tumor','neuroendocrine carcinoma','carcinoid tumor','carcinoid tumour',
+            'pancreatic neuroendocrine tumor','pnet','gastroenteropancreatic neuroendocrine',
+            'neuroendocrine neoplasm'],
+      exc: ['small cell lung','sclc','large cell neuroendocrine lung']
+    },
+    'Glioblastoma (GBM)': {
+      req: ['glioblastoma','gbm','glioma','astrocytoma','high-grade glioma',
+            'brain tumor','brain cancer','malignant brain','central nervous system tumor',
+            'brain neoplasms','glioblastoma multiforme'],
+      exc: ['meningioma','lymphoma of the brain','brain metastasis','brain mets']
+    },
+    'Mesothelioma': {
+      req: ['mesothelioma','pleural mesothelioma','peritoneal mesothelioma',
+            'malignant mesothelioma'],
+      exc: ['solid tumor','breast','lung cancer','colon','leukemia','lymphoma','myeloma']
+    },
+    'AML': {
+      req: ['acute myeloid leukemia','aml','acute myelogenous leukemia',
+            'acute myelocytic leukemia','leukemia, myeloid, acute'],
+      exc: ['acute lymphoblastic','lymphocytic leukemia','chronic','myelodysplastic',
+            'myeloma','lymphoma','myeloproliferative']
+    },
+    'MDS': {
+      req: ['myelodysplastic syndrome','myelodysplastic syndromes','mds',
+            'myelodysplastic-myeloproliferative'],
+      exc: ['acute myeloid leukemia','aml','myeloma','lymphoma']
+    },
+    'CLL/SLL': {
+      req: ['chronic lymphocytic leukemia','cll','small lymphocytic lymphoma',
+            'leukemia, lymphocytic, chronic'],
+      exc: ['acute','myeloid','myeloma','diffuse large','follicular lymphoma','hodgkin']
+    },
+    'DLBCL': {
+      req: ['diffuse large b-cell lymphoma','dlbcl','large b-cell lymphoma',
+            'lymphoma, large b-cell, diffuse'],
+      exc: ['follicular','mantle cell','burkitt','cll','sll','myeloma','leukemia',
+            'hodgkin','t-cell lymphoma']
+    },
+    'Follicular Lymphoma': {
+      req: ['follicular lymphoma','lymphoma, follicular'],
+      exc: ['diffuse large b-cell','dlbcl','mantle cell','cll','myeloma','leukemia','hodgkin']
+    },
+    'Multiple Myeloma': {
+      req: ['multiple myeloma','plasma cell myeloma','plasma cell neoplasm',
+            'smoldering myeloma','smoldering multiple myeloma','myeloma, multiple'],
+      exc: ['leukemia','lymphoma','mds','myelodysplastic','aml','cll']
+    },
+    'ALL': {
+      req: ['acute lymphoblastic leukemia','acute lymphocytic leukemia',
+            'leukemia, lymphoblastic, acute'],
+      exc: ['chronic','myeloid','aml','myeloma','lymphoma','myelodysplastic']
+    },
+    'CML': {
+      req: ['chronic myeloid leukemia','cml','chronic myelogenous leukemia',
+            'chronic myelocytic leukemia','leukemia, myelogenous, chronic'],
+      exc: ['acute','lymphocytic','lymphoblastic','myeloma','lymphoma','mds']
+    },
+    'Hodgkin Lymphoma': {
+      req: ["hodgkin lymphoma","hodgkin disease","classical hodgkin",
+            "hodgkin's lymphoma","lymphoma, hodgkin"],
+      exc: ['non-hodgkin','diffuse large','follicular','cll','myeloma','leukemia']
+    },
+  };
+
+  const rule = cancerRules[row.cancer];
+  if (!rule) return null;
+
+  // Required: at least one must appear in conditionsStr
+  if (!rule.req.some(term => conditionsStr.includes(term))) return null;
+
+  // Exclusion: use matchesExcl to avoid "small-cell lung" matching inside "non-small-cell lung"
+  if (rule.exc.some(term => matchesExcl(conditionsStr, term))) return null;
+
+  // ccRCC: explicit clear cell required
+  if (row.cancer === 'Renal Cell (ccRCC)') {
+    const explicit = ['clear cell renal cell carcinoma','clear-cell renal cell carcinoma',
+      'ccrcc','carcinoma, renal cell, clear cell'].some(t => conditionsStr.includes(t));
+    if (!explicit) return null;
+  }
+
+  // Prostate disambiguation: mHSPC vs mCRPC
+  if (row.cancer === 'Prostate (mHSPC)') {
+    const crpc = ['castration-resistant','crpc','mcrpc'].some(t => title.includes(t) || conditionsStr.includes(t));
+    if (crpc) return null;
+  }
+  if (row.cancer === 'Prostate (mCRPC)') {
+    const crpc = ['castration-resistant','crpc','mcrpc'].some(t => title.includes(t) || conditionsStr.includes(t));
+    if (!crpc) return null;
+  }
+
+  // Biomarker check — title + summary only
+  const biomarkerMap = {
+    'EGFR+':             ['egfr'],
+    'ALK+':              ['alk'],
+    'KRAS G12C':         ['kras g12c'],
+    'RET/ROS1/MET':      [' ret ','ros1','met exon','c-met'],
+    'PD-L1 High':        ['pd-l1','pdl1'],
+    'PD-L1+':            ['pd-l1','pdl1'],
+    'HER2+':             ['her2','erbb2'],
+    'HR+/HER2-':         ['hormone receptor','estrogen receptor','er-positive','er+','hr+'],
+    'TNBC':              ['triple negative','tnbc'],
+    'BRCA1/2':           ['brca'],
+    'MSI-H/dMMR':        ['msi-h','microsatellite instability','mismatch repair','dmmr'],
+    'RAS/RAF wildtype':  ['ras wild','kras wild','all-ras'],
+    'BRAF V600E':        ['braf v600'],
+    'BRAF V600':         ['braf v600'],
+    'BRCA/PALB2':        ['brca','palb2'],
+    'BRCA/HRR':          ['brca','hrr','homologous recombination','hrd'],
+    'IDH1/IDH2':         ['idh1','idh2'],
+    'IDH1/FGFR2':        ['idh1','fgfr2','fgfr'],
+    'BTK/BCL2':          ['btk','bcl-2','bcl2','ibrutinib','venetoclax'],
+    'FLT3':              ['flt3'],
+    'Ph+':               ['philadelphia','bcr-abl','ph+'],
+    'BCR-ABL':           ['bcr-abl','bcr/abl'],
+  };
+
+  // Biomarker exclusion lists for "no mutation" rows — trials mentioning these drivers
+  // should NOT appear under the unselected/no-mutation category
+  const noMutationExclusions = {
+    'No driver mutation': ['egfr','alk','ros1',' ret ','kras g12c','braf v600','met exon','c-met','ntrk','her2','pd-l1 high'],
+    'No mutation': {
+      // Per-cancer specific exclusions
+      'Pancreatic':        ['brca','palb2','kras g12c','ntrk'],
+      'Gastric/GEJ':       ['her2','pd-l1'],
+      'Cholangiocarcinoma':['idh1','fgfr2','fgfr'],
+      'Endometrial':       ['msi-h','dmmr','mismatch repair','her2','pik3ca'],
+      'Ovarian':           ['brca'],
+      'Head & Neck (HNSCC)':['pd-l1','pdl1'],
+      'Melanoma':          ['braf v600'],
+      'AML':               ['flt3','idh1','idh2'],
+      'CLL/SLL':           ['btk','ibrutinib','venetoclax','bcl-2'],
+      'Colorectal':        ['msi-h','dmmr','braf v600','kras','her2'],
+      'Prostate (mCRPC)':  [],
+    },
+    'No HRR mutation': ['brca','hrr','homologous recombination','hrd','palb2'],
+    'Ph-':               ['philadelphia','bcr-abl'],
+    'Ph\u2212':          ['philadelphia','bcr-abl'],
+    'RAS/RAF wildtype':  ['kras','nras','hras','braf'],
+  };
+
+  if (row.biomarker === 'Any') {
+    // No biomarker filter — pass through
+  } else if (['No mutation','No driver mutation','No HRR mutation','Ph-','Ph\u2212','RAS/RAF wildtype'].includes(row.biomarker)) {
+    // Active exclusion: reject if trial mentions any relevant driver mutation
+    let exclusionList = [];
+    if (row.biomarker === 'No driver mutation') {
+      exclusionList = noMutationExclusions['No driver mutation'];
+    } else if (row.biomarker === 'No HRR mutation') {
+      exclusionList = noMutationExclusions['No HRR mutation'];
+    } else if (row.biomarker === 'RAS/RAF wildtype') {
+      exclusionList = noMutationExclusions['RAS/RAF wildtype'];
+    } else if (row.biomarker === 'Ph-' || row.biomarker === 'Ph\u2212') {
+      exclusionList = noMutationExclusions['Ph-'];
+    } else if (row.biomarker === 'No mutation') {
+      const perCancer = noMutationExclusions['No mutation'];
+      exclusionList = perCancer[row.cancer] || [];
+    }
+    if (exclusionList.some(t => bioText.includes(t))) return null;
+  } else {
+    // Standard biomarker: must be present
+    const bioTerms = biomarkerMap[row.biomarker] || [];
+    if (bioTerms.length > 0 && !bioTerms.some(t => bioText.includes(t))) return null;
+  }
+
+  // Line of therapy + stage extraction
+  const lineMap = {
+    '1L':                  ['first-line','first line','1st line','frontline','front-line',
+                            'treatment-naive','treatment naive','newly diagnosed',
+                            'previously untreated','untreated','upfront'],
+    '2L':                  ['second-line','second line','2nd line','one prior','1 prior',
+                            'previously treated','after one'],
+    '3L+':                 ['third-line','third line','3rd line','heavily pretreated',
+                            'two or more prior','2 or more prior','multiple prior'],
+    'Relapsed/Refractory': ['relapsed','refractory','r/r','relapsed or refractory',
+                            'relapsed/refractory'],
+  };
+
+  const matchedLines = [];
+  let anyLineTermFound = false;
+  for (const line of row.lines) {
+    const terms = lineMap[line] || [];
+    if (terms.some(t => bioText.includes(t))) { matchedLines.push(line); anyLineTermFound = true; }
+  }
+  if (!anyLineTermFound && row.lines.includes('1L')) matchedLines.push('1L');
+  return matchedLines.length > 0 ? matchedLines : null;
+}
+
+// ── Gap Analysis state
+let gapKCITrials = [];
+let gapCoverageMap = {};
+
+async function runGapAnalysis() {
+  const btn = document.getElementById('gapRunBtn');
+  btn.disabled = true; btn.textContent = '⟳ ANALYZING…';
+  document.getElementById('gapContainer').innerHTML = `
+    <div class="loading-state"><div class="spinner"></div>
+    <div class="loading-text">Fetching KCI's open trials…</div></div>`;
+  try {
+    gapKCITrials = await fetchKCITrials();
+    gapCoverageMap = {};
+    for (const trial of gapKCITrials) {
+      for (const row of GAP_MATRIX) {
+        const matchedLines = trialMatchesRow(trial, row);
+        if (matchedLines) {
+          for (const line of matchedLines) {
+            const key = `${row.cancer}|${row.biomarker}|${line}`;
+            if (!gapCoverageMap[key]) gapCoverageMap[key] = [];
+            if (!gapCoverageMap[key].find(t => getNctId(t) === getNctId(trial)))
+              gapCoverageMap[key].push(trial);
+          }
+        }
+      }
+    }
+    renderGapCards();
+  } catch (err) {
+    document.getElementById('gapContainer').innerHTML = `
+      <div class="empty-state"><div style="color:var(--red);font-family:var(--mono);font-size:12px;margin-bottom:8px">⚠ ${err.message}</div></div>`;
+  }
+  btn.disabled = false; btn.textContent = '▶ RE-ANALYZE';
+}
+
+function cellClass(count) {
+  if (count === 0) return 'gap-none';
+  if (count <= 2)  return 'gap-low';
+  if (count <= 4)  return 'gap-ok';
+  return 'gap-strong';
+}
+
+function renderGapCards() {
+  const sections = [...new Set(GAP_MATRIX.map(r => r.section))];
+  const totalGaps = GAP_MATRIX.filter(r =>
+    r.lines.some(l => (gapCoverageMap[`${r.cancer}|${r.biomarker}|${l}`]||[]).length === 0)
+  ).length;
+  const totalThin = GAP_MATRIX.filter(r =>
+    r.lines.some(l => { const c=(gapCoverageMap[`${r.cancer}|${r.biomarker}|${l}`]||[]).length; return c>0&&c<=2; })
+  ).length;
+
+  let html = `<div style="display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;flex:1;min-width:130px">
+      <div style="font-size:26px;font-weight:600;color:var(--text);font-family:var(--mono)">${gapKCITrials.length}</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;margin-top:3px">KCI Trials Found</div>
+    </div>
+    <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:14px 20px;flex:1;min-width:130px">
+      <div style="font-size:26px;font-weight:600;color:var(--red);font-family:var(--mono)">${totalGaps}</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;margin-top:3px">Indications with Gaps</div>
+    </div>
+    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:14px 20px;flex:1;min-width:130px">
+      <div style="font-size:26px;font-weight:600;color:var(--yellow);font-family:var(--mono)">${totalThin}</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;margin-top:3px">Thin Coverage (1–2)</div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;flex:2;min-width:200px;font-size:11px;color:var(--text3);line-height:1.6">
+      Click any cell to see matching KCI trials + AI assessment.<br>
+      <span style="color:var(--text2)">Trials with no line specified are counted in 1st Line.</span>
+    </div>
+  </div>`;
+
+  for (const section of sections) {
+    const rows = GAP_MATRIX.filter(r => r.section === section);
+    const sectionLines = [...new Set(rows.flatMap(r => r.lines))].filter(l => LINE_COLS.includes(l));
+    const sectionGapCount = rows.filter(r => r.lines.some(l => (gapCoverageMap[`${r.cancer}|${r.biomarker}|${l}`]||[]).length === 0)).length;
+
+    html += `<div style="margin-bottom:28px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--border)">
+        <span style="font-size:13px;font-weight:600;color:var(--text)">${section}</span>
+        ${sectionGapCount > 0
+          ? `<span style="font-size:10px;font-family:var(--mono);background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:2px 9px">${sectionGapCount} gap${sectionGapCount>1?'s':''}</span>`
+          : `<span style="font-size:10px;font-family:var(--mono);background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:2px 9px">Well covered</span>`}
+      </div>
+
+      <div style="display:grid;grid-template-columns:210px ${sectionLines.map(()=>'1fr').join(' ')};gap:6px;margin-bottom:6px;padding:0 0 4px">
+        <div></div>
+        ${sectionLines.map(l=>`<div style="text-align:center;font-size:10px;font-family:var(--mono);color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.05em">${LINE_LABELS[l]||l}</div>`).join('')}
+      </div>`;
+
+    for (const row of rows) {
+      html += `<div style="display:grid;grid-template-columns:210px ${sectionLines.map(()=>'1fr').join(' ')};gap:6px;align-items:center;margin-bottom:4px">
+        <div style="font-size:12px;color:var(--text);font-weight:500;padding-right:8px;line-height:1.3">
+          ${row.cancer}
+          ${row.biomarker !== 'Any' ? `<span style="display:block;font-size:10px;color:var(--text3);font-weight:400;margin-top:1px">${row.biomarker}</span>` : ''}
+        </div>`;
+
+      for (const col of sectionLines) {
+        if (!row.lines.includes(col)) {
+          html += `<div style="text-align:center;color:var(--border2);font-size:14px;padding:6px">—</div>`;
+        } else {
+          const key = `${row.cancer}|${row.biomarker}|${col}`;
+          const count = (gapCoverageMap[key]||[]).length;
+          const clsColors = {
+            0: { bg:'rgba(239,68,68,0.1)', border:'rgba(239,68,68,0.35)', color:'var(--red)',    label:'Gap' },
+            1: { bg:'rgba(245,158,11,0.1)', border:'rgba(245,158,11,0.35)', color:'var(--yellow)', label:'Thin' },
+            2: { bg:'rgba(245,158,11,0.1)', border:'rgba(245,158,11,0.35)', color:'var(--yellow)', label:'Thin' },
+            3: { bg:'rgba(16,185,129,0.1)', border:'rgba(16,185,129,0.35)', color:'var(--green)', label:'OK' },
+            4: { bg:'rgba(16,185,129,0.1)', border:'rgba(16,185,129,0.35)', color:'var(--green)', label:'OK' },
+          };
+          const style = count >= 5 ? { bg:'rgba(16,185,129,0.22)', border:'rgba(16,185,129,0.5)', color:'var(--green)', label:'Strong' } : (clsColors[count] || clsColors[0]);
+          const safeC = row.cancer.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+          const safeB = row.biomarker.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+          html += `<div onclick="showGapDetail('${safeC}','${safeB}','${col}')"
+            style="text-align:center;border-radius:6px;padding:6px 2px;cursor:pointer;
+              background:${style.bg};border:1px solid ${style.border};color:${style.color};
+              font-family:var(--mono);font-size:14px;font-weight:700;transition:opacity 0.12s;user-select:none"
+            onmouseover="this.style.opacity=0.7" onmouseout="this.style.opacity=1"
+            title="${count} trial${count!==1?'s':''} at KCI · click to view">
+            ${count}<span style="display:block;font-size:8px;font-weight:400;opacity:0.85;margin-top:1px;letter-spacing:0.03em">${style.label}</span>
+          </div>`;
+        }
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+
+  html += `<div class="gap-detail" id="gapDetail"></div>`;
+  document.getElementById('gapContainer').innerHTML = html;
+}
+
+let gapAICache = {};
+
+async function showGapDetail(cancer, biomarker, line) {
+  const key = `${cancer}|${biomarker}|${line}`;
+  const trials = gapCoverageMap[key] || [];
+  const count = trials.length;
+  const el = document.getElementById('gapDetail');
+  if (!el) return;
+  el.classList.add('open');
+  const lineLabel = LINE_LABELS[line] || line;
+
+  const trialsHTML = trials.length === 0
+    ? `<div style="font-size:12px;color:var(--text3);padding:12px 0;font-style:italic">No KCI trials currently open for this indication and line.</div>`
+    : trials.map(t => {
+        const nct = getNctId(t);
+        const phase = getPhases(t).map(p => p.replace('PHASE','Ph ')).join('/') || 'N/A';
+        const sponsor = getSponsor(t);
+        const sponsorCls = getSponsorClass(t);
+        const stage = getTrialStage(t);
+        const stageColor = stage.includes('Metastatic') ? 'var(--red)' : stage.includes('Locally') ? 'var(--yellow)' : stage.includes('Early') ? 'var(--green)' : 'var(--text3)';
+        return `<div class="gap-trial-row">
+          <div class="gap-trial-nct"><a href="https://clinicaltrials.gov/study/${nct}" target="_blank" style="color:var(--accent);text-decoration:none">${nct}</a></div>
+          <div style="flex:1;min-width:0">
+            <div class="gap-trial-title">${getTitle(t)}</div>
+            <div style="margin-top:3px;display:flex;gap:8px;align-items:center">
+              <span style="font-size:9px;font-family:var(--mono);background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.25);border-radius:3px;padding:1px 6px;color:var(--accent)">${phase}</span>
+              <span style="font-size:9px;font-family:var(--mono);color:${stageColor};opacity:0.9">${stage}</span>
+              <span style="font-size:9px;font-family:var(--mono);color:${sponsorCls==='INDUSTRY'?'var(--accent)':'var(--text3)'}">${sponsor.length>28?sponsor.slice(0,28)+'…':sponsor}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div class="gap-detail-title">${cancer}${biomarker!=='Any'?' · '+biomarker:''} · ${lineLabel}</div>
+        <div class="gap-detail-subtitle">${count} trial${count!==1?'s':''} currently open at KCI</div>
+        ${count > 0 ? (() => {
+          const stages = trials.map(t => getTrialStage(t));
+          const stageCounts = {};
+          stages.forEach(s => { stageCounts[s] = (stageCounts[s]||0)+1; });
+          const parts = Object.entries(stageCounts).map(([s,n]) => `${n} ${s}`).join(' · ');
+          return `<div style="font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:4px">Stage breakdown: ${parts}</div>`;
+        })() : ''}
+      </div>
+      <button onclick="document.getElementById('gapDetail').classList.remove('open')" style="background:none;border:1px solid var(--border2);border-radius:4px;color:var(--text3);cursor:pointer;font-size:11px;font-family:var(--mono);padding:3px 8px">✕</button>
+    </div>
+    <div>${trialsHTML}</div>
+    <div class="gap-ai-box">
+      <div style="font-size:10px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">◈ AI Gap Assessment</div>
+      <div id="gapAIText"><div class="ai-loading"><div class="ai-spinner"></div> Assessing…</div></div>
+    </div>`;
+
+  el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+  if (gapAICache[key]) { document.getElementById('gapAIText').innerHTML = gapAICache[key]; return; }
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    document.getElementById('gapAIText').innerHTML = `<span style="color:var(--text3);font-size:11px">AI assessment requires an API key. <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="showApiKeyBanner()">Add your key ↗</span></span>`;
+    return;
+  }
+
+  const prompt = `You are a clinical trials portfolio strategist at KCI (Karmanos Cancer Institute, Detroit — Michigan's only NCI-designated cancer center).
+
+Indication: ${cancer}${biomarker!=='Any'?' · '+biomarker:''} · ${lineLabel}
+KCI currently has ${count} recruiting trial(s) open for this combination.
+${count>0?`Existing KCI trials: ${trials.map(t=>getTitle(t)).slice(0,3).join('; ')}`:'KCI has NO trials open for this indication/line.'}
+
+Provide a 3-bullet portfolio assessment (max 80 words total):
+1. Clinical significance and patient impact for a Detroit urban/underserved cancer center
+2. Active industry or academic trials that KCI could pursue to fill this gap
+3. Priority action: pursue aggressively / monitor / low priority — and why
+
+Format: 3 bullets starting with ◦. Be direct and specific.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = (data.content?.[0]?.text||'Assessment unavailable.').replace(/◦ /g,'<br>◦ ').replace(/^\n/,'').trim();
+    gapAICache[key] = text;
+    const el2 = document.getElementById('gapAIText');
+    if (el2) el2.innerHTML = text;
+  } catch(e) {
+    const el2 = document.getElementById('gapAIText');
+    if (el2) el2.innerHTML = `<span style="color:var(--text3)">Assessment unavailable.</span>`;
+  }
+}
+
+
+window.addEventListener('load', () => {
+  // Initialize view display states explicitly
+  document.querySelectorAll('.app-view').forEach(v => v.style.display = 'none');
+  const searchView = document.getElementById('view-search');
+  if (searchView) searchView.style.display = 'block';
+
+  // Apply saved theme
+  const savedTheme = localStorage.getItem('kci_theme') || 'dark';
+  applyTheme(savedTheme);
+  document.getElementById('conditionInput').value = 'cancer';
+  document.getElementById('biomarkerInput').value = '';
+  document.getElementById('lineFilter').value = '';
+  document.getElementById('sponsorFilter').value = 'INDUSTRY';
+
+  const btn = document.getElementById('apiKeyBtn');
+  if (!anthropicApiKey) {
+    document.getElementById('apiKeyBanner').style.display = 'flex';
+  } else {
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    btn.textContent = '◈ AI READY';
+  }
+
+  setTimeout(updateChromeHeight, 100);
+});
+</script>
+</body>
+</html>
